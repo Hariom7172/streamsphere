@@ -163,7 +163,18 @@ test("production React app, cookie sessions and Express in Chrome", { timeout: 2
   await heading("Fixture Entertainment").waitFor();
   assert(requests.some(query=>query.get("mix")==="1"));
   for(const item of clips){
+    // The mixed shelf already contains this title. Wait for the selected
+    // category's requests before checking that its results replaced the mix.
+    const forCategory = path => page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === path && url.searchParams.get("category") === item.category;
+    });
+    const external = forCategory("/api/v1/discovery/youtube");
+    const uploads = forCategory("/api/v1/videos");
     await button(item.category).click();
+    assert.equal((await external).status(), 200);
+    assert.equal((await uploads).status(), 200);
+    await page.waitForFunction(() => document.querySelectorAll('a[href^="/youtube/"]').length === 1);
     await heading(item.title).waitFor();
     assert.equal(await page.locator('a[href^="/youtube/"]').count(),1);
   }
