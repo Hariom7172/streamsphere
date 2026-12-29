@@ -6,15 +6,17 @@ Dashboard par cover image ab add aur replace kar sakte hain. Reload aur mobile l
 
 | Area | Decision | Evidence and remaining conditions |
 |---|---|---|
-| Visitor feed | READY WITH CONDITIONS | Original catalog with 12 real clips and posters plus native uploads. Restricted local YouTube discovery returned 18 entries. One embedded silent video progressed through 11 seconds. Hosted checks pending. |
+| Visitor feed | READY WITH CONDITIONS | Original catalog with 12 real clips and posters plus native uploads. Restricted local YouTube discovery returned 18 entries. One embedded silent video progressed through 11 seconds. Hosted mixed feed verified. Hosted external playback pending. |
 | Auth and profile | READY WITH CONDITIONS | Cookie rotation, logout across tabs, protected redirects, Studio cover persistence and missing legacy ID checked. Hosted HTTPS, proxy and cookie behavior remain open. |
 | Media | READY WITH CONDITIONS | Guarded new video and poster paths verified in isolation. Migrate or revoke older public asset URLs separately. Production-scale transfer remains a gate. |
 | Community and moderation | READY WITH CONDITIONS | Synthetic interaction, roles, takedown, appeal and restoration tested. Assign human review and escalation coverage. |
 | Payments | BLOCKED | Razorpay test-only orders and 30-day pass tested via simulator. No real checkout verified. Commercial activation requires new approval. |
 | Accessibility | READY WITH CONDITIONS | Five desktop Chrome widths, selected axe checks and keyboard paths. Original MVP acceptance remains 19 of 20 with cross-device assessment partial. |
-| Hosting | BLOCKED | Accounts verified. Check limits, isolated staging, deployment SHA, acceptance matrix, restore, alerts and production configuration. |
+| Hosting | READY WITH CONDITIONS | [Protected frontend](https://streamsphere-4116r96i4-hariom-0a53.vercel.app) and [staging backend](https://streamsphere-staging.onrender.com/healthz) share the tested commit. [Acceptance matrix](LIVE_DEPLOYMENT_REPORT.md) incomplete. Production remains denied. |
 
 ## Publication
+
+[Current application SHA](https://github.com/Hariom7172/streamsphere/commit/dce2b4620562a7b568b9c50e6959034f17cef8ed) passed [CI](https://github.com/Hariom7172/streamsphere/actions/runs/52555669652). The revoked Google credential was replaced on staging. [Checkpoint](DEPLOYMENT_STATUS.md).
 
 Initial private main verified at [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed. Current deployment status and remaining authorizations are tracked separately. The local Express preflight successfully initialized 13 models on the approved non-production Atlas staging database. No production database was accessed.
 

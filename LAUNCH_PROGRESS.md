@@ -64,3 +64,8 @@ Use provider dashboards for credentials. Do not put secret values here. Owner ap
 
 - Fixed the generic 404 returned by the Travel chart. The live API returned 18 eligible Travel videos on fallback. The Live chip now checks the actual broadcast flag and accepts the uploaded state only during an active stream. It returned three eligible streams. Hindi and English searches returned 18 results each and Hindi page two returned 18. A second restricted API credential was created for the two outbound ranges supplied by the staging owner. Render dashboard save and runtime verification are separate steps.
 - A bare Vite build inherited a loopback API prefix. The artifact scan rejected it and the browser timed out on a protected route. Added build-only substitution for local API origins. A new bare build passed the timing and secret checks across four references and 18 chunks.
+
+
+## Protected preview checkpoint
+
+- dce2b4620562a7b568b9c50e6959034f17cef8ed passed Actions and is live on both staging providers. Direct discovery returned 403 and the protected preview returned 200 with 18 results. Guest profile and payment status returned 401. The exposed key was revoked and its replacement was confirmed in service. [Current evidence](DEPLOYMENT_STATUS.md).

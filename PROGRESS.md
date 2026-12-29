@@ -1,5 +1,7 @@
 # StreamSphere · 29 December 2026
 
+[Protected preview checkpoint](DEPLOYMENT_STATUS.md) · Both providers deployed the same verified application revision. Public release remains blocked.
+
 [Launch tracker](LAUNCH_PROGRESS.md) now records progress. Dashboard cover added and browser-verified. The live local feed returned 18 videos in addition to 12 original clips. The embedded player advanced in Chrome. See [test evidence](TESTING.md) for measurements and limitations. [Release gates](PRODUCTION_CHECKLIST.md) remain open.
 
 > **Historical record from 28 December.** [Current release evidence](FINAL_RELEASE_REPORT.md) and [deployment status](LIVE_DEPLOYMENT_REPORT.md) supersede the counts, permissions and provider status below.

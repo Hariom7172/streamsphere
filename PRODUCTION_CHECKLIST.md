@@ -17,7 +17,8 @@ Local candidate READY WITH CONDITIONS. External staging and public rollout BLOCK
 
 - [x] Local Google API check, live category chips and one silent embedded video in Chrome
 - [x] Encrypted local restore of 13 collections and 53 indexes on isolated data
-- [ ] Confirm staging-specific YouTube restriction, quota alerts, official player and mobile behavior through the protected URL
+- [x] Verify restricted replacement credential, staging feed and direct API denial
+- [ ] Confirm quota alerts, official player and mobile behavior through the protected URL
 - [ ] Keep production denied until separate owner approval and every release gate passes
 
 ## Release gates

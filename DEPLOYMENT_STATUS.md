@@ -1,8 +1,12 @@
 # StreamSphere deployment checkpoint
 
-29 December 2026 · Staging verification in progress. Production access denied.
+29 December 2026 · Protected staging online. Public launch blocked.
 
-- Private GitHub main and free Render Singapore last verified at 6e658f41d45a7bde95bb19cb948ff46a4c894e34. Automatic deployment is off. Production deny rule confirmed active in Vercel Hobby.
-- 69 local checks passed, including the built Chrome journey and cover image. Lint and artifact validation passed. Real local YouTube discovery and a silent embedded player worked. See [tests](TESTING.md).
-- Actual discovery route is GET /api/v1/discovery/youtube?mix=1. Staging verifies the exact proxy secret before CORS. The local demo uses disposable data and cannot validate this guard.
-- A replacement staging-only YouTube key has been issued with both Render ranges and API restrictions. Pending dashboard comparison, activation, old credential revocation and protected hosted acceptance. Keep secret files and profile data outside Git.
+- Private [main](https://github.com/Hariom7172/streamsphere/commit/dce2b4620562a7b568b9c50e6959034f17cef8ed) at dce2b4620562a7b568b9c50e6959034f17cef8ed. [Actions](https://github.com/Hariom7172/streamsphere/actions/runs/52555669652) passed. The redacted export scan found no secrets across 161 files.
+- Vercel [preview](https://streamsphere-4116r96i4-hariom-0a53.vercel.app) built that commit and returned 302 to Vercel authentication for anonymous visitors. Production denial verified on Hobby. The main alias returned 403, the three other deployment addresses required login.
+- 69 local checks passed, including the built Chrome journey and cover image. Lint and artifact validation passed. Local live YouTube discovery returned 18 cards and one silent embed played past 11 seconds. See [tests](TESTING.md).
+- Render Singapore free staging has automatic deploys disabled. The gateway initially returned 502, then [health](https://streamsphere-staging.onrender.com/healthz) returned 200 ready. GET /api/v1/discovery/youtube?mix=1 returned 403 directly as expected. Exact proxy credential validation precedes CORS and JWT.
+- Google confirmed deletion of the exposed staging key. Its replacement is restricted to the YouTube API and approved Render ranges. Local staging config updated. Confirmed dashboard save and a new live deployment of the same SHA. The protected discovery endpoint returned HTTP 200 with 18 videos across all five requested categories. The logged-out profile and payment endpoints both returned 401.
+
+- Edge in the protected preview showed both shelves while signed out. Opening The shape of sound exposed the native player. A separate seek moved from 0 to 4 seconds. The no-seek sample reported the ten-second endpoint, but intermediate slider values remained at zero. This cannot establish smooth playback. The live YouTube player advanced only in the separate local Chrome trial. No hosted YouTube playback guarantee.
+- The deployed proxy works. The user's earlier manually copied request was unavailable for byte comparison. Keep direct API protection intact. See [remaining gates](LIVE_DEPLOYMENT_REPORT.md).

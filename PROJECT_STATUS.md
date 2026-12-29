@@ -8,7 +8,7 @@ Local candidate **READY WITH CONDITIONS**. Public release **BLOCKED**. Latest ev
 | Categories and search | Completed and verified | Five core filters in Chrome. Travel fallback returned 18, Live returned 3. Hindi pagination and English responses checked. |
 | Video delivery | Partially implemented | All 12 originals played and sought. One silent official YouTube embed advanced past 11 seconds in Chrome. Multi-device, sustained network and hosted checks still needed. |
 | Creator cover | Completed and verified | Empty state, save, replace, refresh and owner channel tested locally. |
-| Staging | Partially implemented | Free isolated backend, separate restricted key prepared. Check current hosted evidence before relying on any external URL. |
+| Staging | Partially implemented | Both staging providers deployed the same application commit. Restricted replacement credential verified through the protected preview. [Hosted checks](LIVE_DEPLOYMENT_REPORT.md) remain partial. |
 | Commercial release | Blocked | Physical testing, operations, owner moderation, host suitability and real provider sandbox verification remain open. |
 
 Local YouTube QA uses `npm run test:youtube` and `npm run preview:youtube` in Backend after a frontend build. Missing real payment sandbox settings and remaining deployment gates are documented in [the release report](FINAL_RELEASE_REPORT.md). No percentage is assigned to the added scope.

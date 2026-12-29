@@ -1,6 +1,6 @@
 # StreamSphere 1.0 · Release environments
 
-29 December 2026 · Hosted staging **BLOCKED** · Public promotion **BLOCKED**
+29 December 2026 · Hosted staging **READY WITH CONDITIONS** · Public promotion **BLOCKED**
 
 - Private repository [Hariom7172/streamsphere](https://github.com/Hariom7172/streamsphere), branch main. Initial application commit [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed all steps. [Release log](LAUNCH_PROGRESS.md).
 - Render and Vercel account sign-ins verified. Vercel project streamsphere created in the operator's Hobby workspace and connected to the private GitHub repository. Deployment protection is configured. Render workspace selected. Render URL [streamsphere-staging.onrender.com](https://streamsphere-staging.onrender.com).
@@ -8,7 +8,21 @@
 - Local preview uses a disposable database and local media. Run npm run preview:local from Backend after a verified frontend build. The loopback address changes on restart. GET /healthz returned HTTP 200 with ready true. Synthetic dashboard upload and real JPEG decoding passed locally.
 - Staging Cloudinary evidence came from the local API with a disposable DB and an isolated free provider folder. No paid resources or live payments activated. No hosting subscription purchased. Provider charges and bandwidth at scale are unverified.
 
-## Hosted results
+## Verified deployment · 29 December 2026
+
+Both providers report [dce2b46](https://github.com/Hariom7172/streamsphere/commit/dce2b4620562a7b568b9c50e6959034f17cef8ed). [Actions passed](https://github.com/Hariom7172/streamsphere/actions/runs/52555669652). The active Vercel preview uses a protected same-origin rewrite. The production alias remains denied. See [the checkpoint](DEPLOYMENT_STATUS.md).
+
+The new free Render deployment is live on the reviewed SHA. After Google revoked the exposed staging key, the replacement was saved in the service dashboard, then the same SHA was redeployed. The local development key remains separate. No live payments, paid plan or production database were used.
+
+On the production-mode staging backend, [health](https://streamsphere-staging.onrender.com/healthz) returned 200 ready. A direct discovery request without a credential returned 403. The [protected preview](https://streamsphere-4116r96i4-hariom-0a53.vercel.app) returned 302 to Vercel login for an anonymous visitor. In the owner's Vercel session, with no application login, GET /api/v1/discovery/youtube?mix=1 returned 200 with 18 items including Music, Action, Entertainment, Sports and Gaming. The profile and payment status endpoints returned 401 to the same guest. No known secret markers were detected in those three responses.
+
+The deployed proxy is authenticated. The earlier manual 403 could not be reproduced with the owner's original request. Length alone cannot establish which header value arrived. The guard still checks exact bytes. Never pass a staging credential from the browser. Test through the protected preview. Direct calls require the active server credential and writes have additional origin and request-header checks.
+
+Remaining gates include the full signed-in hosted session lifecycle, staging upload and removal, cross-device checks, production data and media isolation, operations and policy review. Live checkout remains disabled. The real payment sandbox is unverified. No public release approved by this checkpoint.
+
+Edge in the protected preview showed both shelves while signed out. Opening The shape of sound exposed the native player. A separate seek moved from 0 to 4 seconds. The no-seek sample reported the ten-second endpoint, but intermediate slider values remained at zero. This cannot establish smooth playback. The live YouTube player advanced only in the separate local Chrome trial. No hosted YouTube playback guarantee.
+
+## Earlier hosted results
 
 Application [6e658f4](https://github.com/Hariom7172/streamsphere/commit/6e658f41d45a7bde95bb19cb948ff46a4c894e34) on private main passed [GitHub Actions](https://github.com/Hariom7172/streamsphere/actions/runs/52455474204). Render deployed this SHA from the authorized private repository. [Staging readiness](https://streamsphere-staging.onrender.com/healthz) returned HTTP 200, ready true and HSTS. The unauthenticated direct API returned 403 as required. Render confirmed free plan, Singapore region, Backend root and automatic deployment off.
 
@@ -22,13 +36,13 @@ Each row requires a real hosted run. The final column gives narrower evidence an
 
 | ID | Acceptance check | Hosted status | Local or provider evidence |
 |---|---|---|---|
-| 01 | Application opens successfully | NOT TESTED | Chrome opened built SPA |
-| 02 | Homepage shows playable videos without login | NOT TESTED | 12 original clips without session |
+| 01 | Application opens successfully | PASS | Protected Edge session showed the app |
+| 02 | Homepage shows playable videos without login | PARTIAL | Hosted Wave opened from the signed-out homepage. All 12 checked locally |
 | 03 | Thumbnails load correctly | NOT TESTED | 12 decoded posters |
 | 04 | Search returns relevant results | NOT TESTED | Pendulum keyword + MongoDB queries |
-| 05 | Categories work | NOT TESTED | API category filter |
-| 06 | Video playback starts | NOT TESTED | Chrome playback |
-| 07 | Video seeking works | NOT TESTED | 12 local seeks plus Cloudinary range |
+| 05 | Categories work | PARTIAL | Mixed hosted response contained all five categories. Individual clicks tested locally |
+| 06 | Video playback starts | PASS | Hosted original reached its endpoint. External playback pending |
+| 07 | Video seeking works | PASS | Hosted Wave sought to four seconds. 12 local seeks plus Cloudinary range |
 | 08 | Registration works | NOT TESTED | Multipart registration |
 | 09 | Login works | NOT TESTED | Cookie session |
 | 10 | Refreshing a protected page maintains the session | NOT TESTED | Protected reload + two-tab refresh |
@@ -50,7 +64,7 @@ Each row requires a real hosted run. The final column gives narrower evidence an
 | 26 | Browser console has no critical errors | NOT TESTED | Instrumented Chrome flow |
 | 27 | Real Cloudinary delivery works | NOT TESTED | Isolated provider check |
 | 28 | Approved media removal works | NOT TESTED | Temporary asset deletion confirmed |
-| 29 | Payment test mode works where configured | NOT TESTED | Simulator only, real checkout disabled |
-| 30 | No secrets appear in public files or responses | NOT TESTED | Local artifact check, hosted responses pending |
+| 29 | Payment test mode works where configured | PARTIAL | Hosted guest denied 401. Simulator only, real checkout disabled |
+| 30 | No secrets appear in public files or responses | PARTIAL | Local scan clean. Three sampled hosted responses contained no tested markers |
 
 At the first hosted run record candidate SHA, account, UTC window, real URLs, health response, browser versions, failed requests, response status codes, cleanup counts and a decision per row. Do not export cookies or raw HAR files. Stop promotion for any broken visitor media, auth, access control, public data exposure or critical console error. Rehearse recovery on separate data before approving a production target.
