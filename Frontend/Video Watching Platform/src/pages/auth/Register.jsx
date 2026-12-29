@@ -1,7 +1,8 @@
 import { internalRoute } from "../../services/session";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { ImagePlus, Camera } from "lucide-react";
 import { registerUser } from "../../services/auth.service";
 
 function Register() {
@@ -17,6 +18,22 @@ function Register() {
 
   const [avatar, setAvatar] = useState(null);
   const [coverImage, setCoverImage] = useState(null);
+  const coverInput = useRef(null);
+  const [coverPreview, setCoverPreview] = useState("");
+  const [coverError, setCoverError] = useState("");
+  useEffect(() => () => {
+    if (coverPreview) URL.revokeObjectURL(coverPreview);
+  }, [coverPreview]);
+
+  function selectCover(file) {
+    const valid = file && ["image/jpeg", "image/png", "image/webp"].includes(file.type) &&
+      file.size > 0 && file.size <= 5242880;
+    setCoverImage(valid ? file : null);
+    setCoverPreview(valid ? URL.createObjectURL(file) : "");
+    setCoverError(file && !valid ? "Choose a JPEG, PNG or WebP image up to 5 MB." : "");
+    if (!file) coverInput.current.value = "";
+  }
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -31,6 +48,7 @@ function Register() {
     e.preventDefault();
     setError("");
 
+    if (coverError) return;
     if (!avatar) {
       setError("Please select an avatar image");
       return;
@@ -132,17 +150,30 @@ function Register() {
           />
         </div>
 
-        <div>
-          <label htmlFor="coverImage" className="mb-2 block text-sm">
-            Cover Image (Optional)
-          </label>
-          <input
-            type="file"
-            id="coverImage" accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => setCoverImage(e.target.files[0])}
-            className="field text-sm"
-          />
-        </div>
+        <section className="studio-cover" aria-labelledby="cover-label">
+          <div className="cover-frame">
+            {coverPreview && !coverError ?
+              <img src={coverPreview} className="cover-photo" alt="Channel cover preview"
+                onError={() => setCoverError("Cannot preview this image. Choose another file or remove it.")} /> :
+              <span className="flex items-center gap-2"><ImagePlus aria-hidden="true" size={22} />Channel cover</span>}
+          </div>
+          <div className="space-y-2 p-3">
+            <label id="cover-label" htmlFor="coverImage" className="block font-semibold">Cover image (optional)</label>
+            <p id="cover-help" className="muted text-sm">Visible on your public channel. Choose a wide JPEG, PNG or WebP up to 5 MB.</p>
+            <input ref={coverInput} id="coverImage" name="coverImage" className="hidden" type="file"
+              accept="image/jpeg,image/png,image/webp" aria-describedby="cover-help" disabled={loading}
+              onChange={e => selectCover(e.target.files[0])} />
+            <div className="row">
+              <button className="btn secondary" type="button" aria-describedby="cover-help"
+                onClick={() => coverInput.current.click()} disabled={loading}>
+                <Camera aria-hidden="true" size={16} />{coverImage ? "Change cover image" : "Add cover image"}
+              </button>
+              {(coverImage || coverError) && <button className="link" type="button" disabled={loading}
+                onClick={() => selectCover(null)}>Remove cover</button>}
+            </div>
+            {coverError && <p role="alert" className="problem">{coverError}</p>}
+          </div>
+        </section>
 
         {error && (
           <p role="alert" className="problem">{error}</p>
@@ -151,7 +182,7 @@ function Register() {
         <p className="muted">Review our <Link className="link" to="/terms">terms</Link>, <Link className="link" to="/privacy">privacy policy</Link> and <Link className="link" to="/guidelines">guidelines</Link>.</p>
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !!coverError}
           className="btn w-full"
         >
           {loading ? "Creating Account..." : "Register"}

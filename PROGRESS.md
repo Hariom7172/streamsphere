@@ -55,3 +55,8 @@
 - Isolated the existing model suite. Initial loopback denial resolved, all 22 checks passed. Added API tests and corrected Mongoose deprecation warnings.
 - Connected all placeholder destinations, resolved one hooks warning and rebuilt. Browser automation initially hit a link timeout and a short fixture playback failure. Updated the test and verified the complete flow, then repeated it with two creators, pointer unsubscribe and cookie loss.
 - Final checks passed with the expected Vite dependency warnings. Test services were temporary. No production data used, no live billing, no Git operations changing history, no deployment or publication.
+
+
+## Registration cover
+
+Added a preview and removal control to registration. Verified cover persistence and public channel visibility locally with Chrome, including a guest visitor. Existing upload endpoints and session handling are unchanged.

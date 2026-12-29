@@ -1,3 +1,4 @@
+import ChannelCover from "../components/ChannelCover";
 import { ReportButton } from "./Moderation";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -109,7 +110,7 @@ export function Channel({ manage = false }) {
       <h1>{manage ? "My videos" : owner.fullname}</h1>
       {owner._id === user?._id && <Link className="btn" to={manage ? "/upload" : "/videos"}>{manage ? "Upload video" : "Manage videos"}</Link>}
     </div>
-    {!manage && owner.coverImage && <img alt={owner.fullname + " channel cover"} src={owner.coverImage} className="w-full rounded-xl max-h-52 object-cover" />}
+    <ChannelCover owner={owner} />
     {owner._id === user?._id && <Link className="link inline-block" to="/studio">
       {owner.coverImage ? "Change cover image" : "Add cover image"} in Creator Studio
     </Link>}

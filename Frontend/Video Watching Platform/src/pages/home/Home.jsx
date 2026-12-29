@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Upload } from "lucide-react";
 import { useResource } from "../../hooks/useResource";
 import { Feedback, Pager } from "../../components/common/Feedback";
+import ChannelCover from "../../components/ChannelCover";
 import VideoGrid from "../../components/VideoGrid";
 
 import { categories } from "../../services/categories";
@@ -27,12 +28,22 @@ export default function Home({ explore = false, subscriptions = false }) {
   }
   return <div className="space-y-6">
     {!explore && !subscriptions && !query && category === "All" && !params.has("page") &&
-      <div className="hero">
+      (user?.coverImage ? <section className="studio-cover" aria-label="Your channel">
+        <ChannelCover owner={user} />
+        <div className="row justify-between p-4">
+          <h1 className="min-w-0 break-all"><Link to="/channel">@{user.username}</Link></h1>
+          <div className="row">
+            <Link className="btn secondary" to="/studio">Change cover image</Link>
+            <Link className="btn" to="/upload"><Upload size={16} /> Upload a video</Link>
+          </div>
+        </div>
+      </section> : <div className="hero">
         <div className="orb" aria-hidden="true"><i /><i /><i /></div>
         <p className="eyebrow">StreamSphere · Discover</p>
         <h1>Find your next watch.</h1>
         <Link className="btn" to="/upload"><Upload size={16} /> Upload a video</Link>
-      </div>}
+        {user && <Link className="btn secondary ml-2" to="/studio">Add cover image</Link>}
+      </div>)}
     <div className="row justify-between">
       {explore || subscriptions || query || category !== "All" || params.has("page")
         ? <h1>{subscriptions ? "Following" : explore ? "Explore" : "Discover videos"}</h1>

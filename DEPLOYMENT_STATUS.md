@@ -2,6 +2,12 @@
 
 29 December 2026 · Protected staging online. Public launch blocked.
 
+## Registration cover update
+
+The frontend now previews an optional cover during signup and displays the saved image on Home, My videos, Studio and the channel. The existing backend already persists the cover. No server or data migration is required. The expanded Chrome test registered a new account at 360 px using isolated MongoDB and mocked media, confirmed cover removal and selection, then verified the returned URL after login, reload and signed-out channel access. The existing no-cover path and replacement checks passed too. Lint, eight client tests, build and bundle validation passed.
+
+## Previous deployment
+
 - Private [main](https://github.com/Hariom7172/streamsphere/commit/dce2b4620562a7b568b9c50e6959034f17cef8ed) at dce2b4620562a7b568b9c50e6959034f17cef8ed. [Actions](https://github.com/Hariom7172/streamsphere/actions/runs/52555669652) passed. The redacted export scan found no secrets across 161 files.
 - Vercel [preview](https://streamsphere-4116r96i4-hariom-0a53.vercel.app) built that commit and returned 302 to Vercel authentication for anonymous visitors. Production denial verified on Hobby. The main alias returned 403, the three other deployment addresses required login.
 - 69 local checks passed, including the built Chrome journey and cover image. Lint and artifact validation passed. Local live YouTube discovery returned 18 cards and one silent embed played past 11 seconds. See [tests](TESTING.md).
