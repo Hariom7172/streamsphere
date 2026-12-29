@@ -2,6 +2,8 @@
 
 **1.0 release candidate** · [Verification](TESTING.md) · [Deployment status](LIVE_DEPLOYMENT_REPORT.md) · [API contract](API.md)
 
+For local YouTube verification, set `YOUTUBE_API_KEY` only in the ignored Backend/.env and restrict it to YouTube Data API v3 and the server's outbound IPv4. Run `npm run test:youtube` from Backend. After building the frontend, run `npm run preview:youtube` for a disposable local app using real metadata. The first page mixes Music, Action, Entertainment, Sports, Gaming and other popular India results. Available definitions vary. A valid key alone cannot guarantee playback. Test the official player separately.
+
 ![StreamSphere discovery page in Chrome](docs/screenshots/guest-1440.png)
 
 [Mobile discovery](docs/screenshots/guest-360.png) · [Studio on desktop](docs/screenshots/studio-1280.png) · [Studio on mobile](docs/screenshots/studio-360.png)

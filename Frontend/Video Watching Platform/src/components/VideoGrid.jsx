@@ -21,7 +21,7 @@ export default function VideoGrid({ videos, empty = "No videos here yet.", actio
         <div className="row muted">
           {video.owner ? <Link className="row hover:underline" to={"/channel/" + encodeURIComponent(video.owner.username)}>{video.owner.avatar && <img alt="" className="size-7 rounded-full object-cover" loading="lazy" src={video.owner.avatar} />}@{video.owner.username}</Link> : video.channelTitle}
           {video.source === "original" ? <span>Motion Lab · {video.category}</span> : video.source === "youtube" ?
-            <span>YouTube</span> : <span>{video.views} views</span>}
+            <span>YouTube{video.category && " · " + video.category}{video.definition && " · " + video.definition.toUpperCase()}</span> : <span>{video.views} views</span>}
           {video.createdAt && <time dateTime={video.createdAt}>{new Date(video.createdAt).toLocaleDateString()}</time>}
           {video.isPublished === false && <span className="problem">{video.takenDown ? "Taken down" : "Hidden from feed"}</span>}
         </div>

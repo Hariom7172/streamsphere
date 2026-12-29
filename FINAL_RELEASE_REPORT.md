@@ -2,11 +2,11 @@
 
 **Local candidate READY WITH CONDITIONS. Public launch BLOCKED.** See [deployment evidence](LIVE_DEPLOYMENT_REPORT.md), [release log](LAUNCH_PROGRESS.md), [testing](TESTING.md) and [operations](DEPLOYMENT.md). This section supersedes the previous snapshot below.
 
-Dashboard par cover image ab add aur replace kar sakte hain. Reload aur mobile layout Chrome mein verify hue. Guest ko 12 original playable videos milte hain. 65 repeatable checks ke latest runs pass hue. Real Cloudinary mein chhote test uploads aur protected playback verify hue. Hosted login, full upload size, physical devices, policy approval aur restore drill abhi baaki hain.
+Dashboard par cover image ab add aur replace kar sakte hain. Reload aur mobile layout Chrome mein verify hue. Guest ko 12 original playable videos milte hain. 69 repeatable checks ke latest runs pass hue. Real Cloudinary mein chhote test uploads aur protected playback verify hue. Hosted login, full upload size, physical devices, policy approval aur production restore drill abhi baaki hain.
 
 | Area | Decision | Evidence and remaining conditions |
 |---|---|---|
-| Visitor feed | READY WITH CONDITIONS | Original catalog with 12 real clips and posters plus native uploads. Optional YouTube discovery is mock-tested and disabled without a server key. |
+| Visitor feed | READY WITH CONDITIONS | Original catalog with 12 real clips and posters plus native uploads. Restricted local YouTube discovery returned 18 entries. One embedded silent video progressed through 11 seconds. Hosted checks pending. |
 | Auth and profile | READY WITH CONDITIONS | Cookie rotation, logout across tabs, protected redirects, Studio cover persistence and missing legacy ID checked. Hosted HTTPS, proxy and cookie behavior remain open. |
 | Media | READY WITH CONDITIONS | Guarded new video and poster paths verified in isolation. Migrate or revoke older public asset URLs separately. Production-scale transfer remains a gate. |
 | Community and moderation | READY WITH CONDITIONS | Synthetic interaction, roles, takedown, appeal and restoration tested. Assign human review and escalation coverage. |
@@ -16,7 +16,7 @@ Dashboard par cover image ab add aur replace kar sakte hain. Reload aur mobile l
 
 ## Publication
 
-Private main verified at [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed. Current deployment status and remaining authorizations are tracked separately. The local Express preflight successfully initialized 13 models on the approved non-production Atlas staging database. No production database was accessed.
+Initial private main verified at [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed. Current deployment status and remaining authorizations are tracked separately. The local Express preflight successfully initialized 13 models on the approved non-production Atlas staging database. No production database was accessed.
 
 ## Historical baseline
 

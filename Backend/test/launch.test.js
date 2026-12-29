@@ -2,9 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHmac } from "node:crypto";
 import { fixture, png } from "./fixture.js";
-import { youtubeService } from "../src/services/youtube.js";
+import { fetchYouTube, youtubeService } from "../src/services/youtube.js";
 import { Payment, PaymentEvent } from "../src/models/payment.model.js";
 import { entitled, reconcileDue, settings } from "../src/services/razorpay.js";
+
+test("discovery transport refuses foreign hosts and other Google services before making requests", () => {
+  for (const target of ["https://invalid.example/youtube/v3/videos", "https://www.googleapis.com/drive/v3/files",
+    "http://www.googleapis.com/youtube/v3/search"]) {
+    assert.throws(() => fetchYouTube(new URL(target), {}), /Unexpected discovery endpoint/);
+  }
+});
 
 test("India discovery stays server-side, filters blocked content and reuses cached pages", async () => {
   process.env.YOUTUBE_API_KEY = randomUUID();
@@ -51,6 +58,90 @@ test("quota cooldown, provider failure and missing key do not block native brows
   assert((await youtubeService(async()=>{throw new Error("offline");})()).unavailable);
   delete process.env.YOUTUBE_API_KEY;
   assert((await service()).disabled);
+});
+
+test("mixed homepage interleaves Indian charts with action search, reuses requests and removes duplicates",async () => {
+  process.env.YOUTUBE_API_KEY = randomUUID();
+  const calls = [];
+  const sample = id => ({ id, status:{privacyStatus:"public",embeddable:true,uploadStatus:"processed"},
+    snippet:{title:"Sample",channelTitle:"Sample channel",thumbnails:{medium:{url:"https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"}}},
+    contentDetails:{definition:id === "action00001" ? "hd" : "sd"} });
+  const get = youtubeService(async url => {
+    calls.push(url);
+    const params = url.searchParams;
+    if (url.pathname.endsWith("/search")) return Response.json({items:[{id:{videoId:"action00001"}}]});
+    if (params.has("id")) return Response.json({items:[sample("action00001")]});
+    const topic = params.get("videoCategoryId") || "00";
+    return Response.json({items:[sample("subject00"+topic),sample("repeated001")],nextPageToken:"next"+topic});
+  });
+  const page = await get({mix:"1"});
+  assert.deepEqual(page.items.slice(0,5).map(item=>item.category), ["Music","Action","Entertainment","Sports","Gaming"]);
+  assert.deepEqual(page.items.slice(0,2).map(item=>item.definition),["sd","hd"]);
+  assert.equal(page.items.length,7);
+  assert.equal(new Set(page.items.map(item=>item._id)).size,7);
+  assert.equal(page.next,"next00");
+  const search = calls.find(url=>url.pathname.endsWith("/search"));
+  assert.equal(search.searchParams.get("regionCode"),"IN");
+  assert.equal(search.searchParams.get("q"),"action movie trailer");
+  assert.equal(search.searchParams.get("videoSyndicated"),"true");
+  assert(!search.searchParams.has("videoDefinition"));
+  const count=calls.length;
+  await get({mix:"1"}); await get({category:"Music"});
+  assert.equal(calls.length,count);
+  await get({mix:"1",token:page.next});
+  assert.equal(calls.length,count+1);
+  assert.equal(calls.at(-1).searchParams.get("pageToken"),"next00");
+  delete process.env.YOUTUBE_API_KEY;
+  assert((await get({mix:"1"})).disabled);
+});
+
+test("category search recovers from missing charts and a failing topic cannot empty the mixed feed",async () => {
+  process.env.YOUTUBE_API_KEY=randomUUID();
+  const calls=[];
+  const get=youtubeService(async url=>{
+    const p=url.searchParams;
+    calls.push(p);
+    if (p.get("videoCategoryId")==="10") throw Error("provider offline");
+    if (p.get("chart") && p.get("videoCategoryId")==="19") return Response.json(
+      {error:{errors:[{reason:"notFound"}]}},{status:404});
+    if (p.get("chart") && p.get("videoCategoryId")==="24") return Response.json(
+      {error:{errors:[{reason:"videoChartNotFound"}]}},{status:400});
+    if (p.has("q")) return Response.json({items:[{id:{videoId:"sample00000"}}]});
+    return Response.json({items:[{id:"sample00000",snippet:{title:"Example",thumbnails:{medium:{url:"https://i.ytimg.com/vi/sample00000/mqdefault.jpg"}}},
+      status:{privacyStatus:"public",embeddable:true,uploadStatus:"processed"}}]});
+  });
+  const entertainment=await get({category:"Entertainment"});
+  assert.equal(entertainment.items.length,1);
+  assert.equal(calls[1].get("videoCategoryId"),"24");
+  assert.equal(calls[1].get("safeSearch"),"strict");
+  const travel=await get({category:"Travel"});
+  assert.equal(travel.items.length,1);
+  assert(calls.some(p=>p.get("videoCategoryId")==="19"&&p.has("q")));
+  const mix=await get({mix:"1"});
+  assert.equal(mix.items.length,1);
+  assert(!mix.unavailable);
+  await assert.rejects(get({category:"Not a category"}),{statusCode:400});
+  delete process.env.YOUTUBE_API_KEY;
+});
+
+test("live discovery returns only active, embeddable streams even when search finds replays", async () => {
+  process.env.YOUTUBE_API_KEY=randomUUID();
+  const rows=["live","upcoming","none"].map((liveBroadcastContent,i)=>({
+    id:"sample0000"+i, snippet:{title:"Live",liveBroadcastContent,thumbnails:{medium:{url:"https://i.ytimg.com/test.jpg"}}},
+    status:{privacyStatus:"public",embeddable:true,uploadStatus:i===1?"processed":"uploaded"},
+  }));
+  const load=youtubeService(async url=>{
+    if(url.pathname.endsWith("/search")){
+      assert.equal(url.searchParams.get("q"),"cricket live");
+      return Response.json({items:rows.map(item=>({id:{videoId:item.id}}))});
+    }
+    return Response.json({items:rows});
+  });
+  const result=await load({category:"Live",query:"cricket"});
+  assert.deepEqual(result.items.map(item=>item._id),[rows[0].id]);
+  assert.equal((await load({id:rows[0].id})).items.length,1);
+  assert.equal((await load({id:rows[2].id})).items.length,0);
+  delete process.env.YOUTUBE_API_KEY;
 });
 
 test("Razorpay test mode with loopback API and provider simulator",async t=>{

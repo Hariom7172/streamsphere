@@ -3,20 +3,27 @@
 | Repeatable automated suite | Passed | Failed | Skipped |
 |---|---:|---:|---:|
 | Model assertions | 22 | 0 | 0 |
-| Backend Node leaf checks | 34 | 0 | 0 |
+| Backend Node leaf checks | 38 | 0 | 0 |
 | Frontend | 8 | 0 | 0 |
 | Chrome production bundle | 1 | 0 | 0 |
-| **Total** | **65** | **0** | **0** |
+| **Total** | **69** | **0** | **0** |
 
-The backend Node runner counted 37 entries including three enclosing tests. The eight added leaves include two YouTube discovery scenarios, five Razorpay simulator scenarios and one protected staging proxy case. The browser journey counts once. Hosted staging and physical device checks are outside this total.
+The backend Node runner counted 41 entries including three enclosing tests. Tests include the discovery host restriction, eligibility, cache, fallback, mixed results, active streams, five Razorpay simulator scenarios and the staging proxy guard. The browser journey counts once. Hosted staging and physical device checks are outside this total.
 
 - Windows Chrome initially timed out starting disposable MongoDB. The independent model runner hit the same 10-second startup threshold. Both now allow 60 seconds for startup. Repeated final runs passed. No assertions removed.
 - Studio tested the empty dashboard, JPEG/PNG preview workflow, discard, save, Settings synchronization, replacement at 360 pixels, reload and owner channel. The HTTP suite removed the cover ID from a synthetic legacy account before uploading. File provider calls in the repeatable suite are mocks.
 - RC_DIST=1 verified the refreshed bundle. All 12 original posters decoded and every player advanced while signed out. Tested keyword search and contact, protected routes, session expiry, peer logout, playback resume, report handling and keyboard navigation at 360, 390, 768, 1024 and 1440 px. RC_AXE=1 used a separate local axe-core install in Backend/node_modules/.cache/qa-tools. No homepage violations in wcag2a, wcag2aa, wcag21a or wcag21aa rules at 360 and 1440. No claim of complete accessibility or all-device coverage.
-- Both production artifact checks found four page references and 17 script chunks. The current check also verifies the built social image and 12 clips. Vite warns about ignored client directives in lucide-react. Lint passed. npm audit after dependency updates reported zero findings in each package at scan time.
+- The first unconfigured build included a loopback API address and failed the artifact and login redirect checks. After correcting the build configuration, all four page references and 18 script chunks passed. The complete browser run passed in 88 seconds. The current check also verifies the built social image and 12 clips. Vite warns about ignored client directives in lucide-react. Lint passed. npm audit after dependency updates reported zero findings in each package at scan time.
 - On Linux x64, scripts/linux-check.sh checked the Node 26.5.0 download, clean installs from both locks, a native bcrypt round trip, Express import, frontend tests, lint, build and asset verification. It does not run a Linux browser or hosted deployment.
 - Separate 28 December real Cloudinary run passed for small disposable assets. Playback advanced beyond 3.2 seconds. Range bytes 10–109 returned 100 bytes and 206. Direct unsigned reads returned 401. Hidden guest reads returned 404. Owner range remained 206. Replacement and cleanup completed with zero created assets outstanding. Repeat only after confirming isolation and free quota. Backend/test/cloud-staging.js is opt-in and reads the Cloudinary settings from the local server environment file.
-- Real YouTube, Razorpay checkout and signed hosted webhook delivery, physical devices, high-volume upload and hosted acceptance remain unverified. See [the 30 checks](LIVE_DEPLOYMENT_REPORT.md).
+- Local live checks with separate provider credentials returned 18 distinct videos and 18 decoded thumbnails, three eligible live streams and 18 Travel results. The first short playback check sampled startup. A longer Chrome sample reached 11.57 seconds with 19 dropped frames of 698. Automated totals exclude external probes. See [measurements](LAUNCH_PROGRESS.md).
+- Hosted YouTube, Razorpay checkout and signed hosted webhook delivery, physical devices, high-volume upload and hosted acceptance remain unverified. See [the 30 checks](LIVE_DEPLOYMENT_REPORT.md).
+
+## Resilience and remote checks
+
+Application [6e658f4](https://github.com/Hariom7172/streamsphere/commit/6e658f41d45a7bde95bb19cb948ff46a4c894e34) on private main passed [GitHub Actions](https://github.com/Hariom7172/streamsphere/actions/runs/52455474204). Render deployed this SHA from the authorized private repository. [Staging readiness](https://streamsphere-staging.onrender.com/healthz) returned HTTP 200, ready true and HSTS. The unauthenticated direct API returned 403 as required. Render confirmed free plan, Singapore region, Backend root and automatic deployment off.
+
+Local recovery used MongoDB database tools 100.20.1, two disposable servers and synthetic content. An in-memory compressed mongodump was encrypted with an ephemeral AES-GCM key, authenticated, decrypted and streamed into a separate database namespace. A synchronous 60-second restore timed out. The streaming retry completed in approximately 11.5 seconds including dump and comparisons. Compared all 13 collections, 53 index definitions and three synthetic records and confirmed hidden media and playlist references. This does not test provider snapshots, real scale, durable key custody or Cloudinary recovery.
 
 ## Read-only guest smoke
 

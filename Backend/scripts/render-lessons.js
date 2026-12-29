@@ -3,12 +3,16 @@ import { chromium } from "playwright-core";
 import { mkdir, writeFile } from "node:fs/promises";
 import { lessons } from "../../Frontend/Video Watching Platform/src/services/lessons.js";
 
-const output = new URL("../../Frontend/Video Watching Platform/catalog/", import.meta.url);
+// Rebuild in a scratch directory. Promote only inspected clips to the catalog.
+const output = new URL("../node_modules/.cache/lessons-" + Date.now() + "/", import.meta.url);
+console.log("Render folder", output.pathname.split("/").at(-2));
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-background-timer-throttling"] });
 try {
   const page = await browser.newPage();
-  for (const item of lessons) {
+  await page.route("https://render.invalid/**", route => route.fulfill({ contentType: "text/html", body: "<title>Motion Lab</title>" }));
+  await page.goto("https://render.invalid/");
+  for (const item of lessons.filter(row => !process.argv[2] || row._id === "original-" + process.argv[2])) {
     const { bytes, jpg } = await page.evaluate(async lesson => {
       const canvas = document.createElement("canvas");
       canvas.width = 960;
@@ -127,16 +131,69 @@ try {
       }
       frame(.79);
       const jpg = canvas.toDataURL("image/jpeg",.9).split(",")[1];
-      const stream = canvas.captureStream(24);
-      const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8", videoBitsPerSecond: 730000 });
-      const result = new Promise((resolve,reject)=>{recorder.ondataavailable=e=>resolve(e.data);recorder.onerror=reject;});
-      recorder.start();
-      const start = performance.now();
-      do { frame(Math.min(1,(performance.now()-start)/10000)); await new Promise(done=>setTimeout(done,39)); }
-      while (performance.now()-start<10000);
-      recorder.stop();
-      const blob = await result;
-      stream.getTracks().forEach(tr=>tr.stop());
+      // Encode at deterministic timestamps. Recording wall-clock time can freeze a
+      // lesson for seconds if the renderer is temporarily descheduled.
+      const chunks = [];
+      let failure;
+      const encoder = new VideoEncoder({
+        error: err => { failure = err; },
+        output(chunk) {
+          const data = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(data);
+          chunks.push({ data, key: chunk.type === "key", time: Math.round(chunk.timestamp / 1000) });
+        },
+      });
+      encoder.configure({codec:"vp8",width:960,height:540,bitrate:720000,framerate:24,latencyMode:"realtime"});
+      for (let i = 0; i < 240; i++) {
+        frame(i / 239);
+        const image = new VideoFrame(canvas, { timestamp: Math.round(i * 1000000 / 24) });
+        encoder.encode(image, { keyFrame: i % 24 === 0 });
+        image.close();
+        if (encoder.encodeQueueSize > 5) await encoder.flush();
+      }
+      await encoder.flush();
+      encoder.close();
+      if (failure || chunks.length !== 240) throw Error("Incomplete VP8 recording");
+
+      // WebM with 1 ms timestamps, known duration and a cue for every 1 s cluster.
+      const join = parts => {
+        const data = new Uint8Array(parts.reduce((sum,p) => sum + p.length, 0));
+        let offset = 0;
+        for (const part of parts) { data.set(part,offset); offset += part.length; }
+        return data;
+      };
+      const uint = (n, count = Math.max(1, Math.ceil(Math.log2(n + 1) / 8))) =>
+        Uint8Array.from({ length: count }, (_,i) => Math.floor(n / 256 ** (count-i-1)) & 255);
+      function element(id, ...values) {
+        const body = join(values.map(value => typeof value === "number" ? uint(value) :
+          typeof value === "string" ? new TextEncoder().encode(value) : value));
+        let size = 1;
+        while (body.length >= 2 ** (7 * size) - 1) size++;
+        return join([uint(id), uint(body.length + 2 ** (size * 7),size), body]);
+      }
+      const header = element(0x1a45dfa3,element(0x4286,1),element(0x42f7,1),element(0x42f2,4),
+        element(0x42f3,8),element(0x4282,"webm"),element(0x4287,4),element(0x4285,2));
+      const duration = new Uint8Array(8);
+      new DataView(duration.buffer).setFloat64(0,10000);
+      const info = element(0x1549a966,element(0x2ad7b1,1000000),element(0x4489,duration),
+        element(0x4d80,"StreamSphere"),element(0x5741,"Motion Lab"));
+      const tracks = element(0x1654ae6b,element(0xae,element(0xd7,1),element(0x73c5,1),element(0x83,1),
+        element(0x86,"V_VP8"),element(0x23e383,41666667),element(0xe0,element(0xb0,960),element(0xba,540))));
+      const clusters = [], cues = [];
+      const index = pos => element(0x114d9b74,element(0x4dbb,element(0x53ab,0x1c53bb6b),element(0x53ac,uint(pos,4))));
+      let offset = index(0).length + info.length + tracks.length;
+      for(let i=0;i<240;i+=24) {
+        const start = chunks[i].time;
+        if (!chunks[i].key || start !== i * 1000 / 24) throw Error("Invalid seek point");
+        cues.push(element(0xbb,element(0xb3,start),element(0xb7,element(0xf7,1),element(0xf1,offset))));
+        const blocks = chunks.slice(i,i+24).map(chunk => element(0xa3,[129],uint(chunk.time-start,2),
+          [chunk.key ? 128 : 0],chunk.data));
+        const cluster = element(0x1f43b675,element(0xe7,start),...blocks);
+        clusters.push(cluster);
+        offset += cluster.length;
+      }
+      const segment = element(0x18538067,index(offset),info,tracks,...clusters,element(0x1c53bb6b,...cues));
+      const blob = new Blob([header,segment],{type:"video/webm"});
       const bytes = await new Promise(resolve => {
         const file = new FileReader();file.onload=()=>resolve(file.result.split(",")[1]);file.readAsDataURL(blob);
       });

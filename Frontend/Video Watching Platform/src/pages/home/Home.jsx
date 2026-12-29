@@ -7,7 +7,7 @@ import { useResource } from "../../hooks/useResource";
 import { Feedback, Pager } from "../../components/common/Feedback";
 import VideoGrid from "../../components/VideoGrid";
 
-const categories = ["All", "Music", "Gaming", "Technology", "Education", "Podcasts", "Live", "General"];
+import { categories } from "../../services/categories";
 
 export default function Home({ explore = false, subscriptions = false }) {
   const [params, setParams] = useSearchParams();
@@ -52,20 +52,20 @@ export default function Home({ explore = false, subscriptions = false }) {
       <button className="btn">Search</button>
 
     </form>}
-    <div className="chips">
+    <div className="chips" role="group" aria-label="Browse by category">
       {categories.map(item => <button key={item} aria-pressed={category === item}
         onClick={() => change({ category: item })}
         className={"btn shrink-0 rounded-full " + (category === item ? "" : "secondary")}>{item}</button>)}
     </div>
     {first && user && !query && category === "All" && !explore && <ContinueShelf />}
+    {first && <ExternalShelf key={category + ":" + query} category={category} query={query} />}
     <Feedback resource={feed} />
     {feed.data && (feed.data.videos.length > 0 || !lessons.length) && <VideoGrid videos={feed.data.videos}
-      empty={query || category !== "All" ? "No matches. Try a different search or category." : subscriptions ? "Subscribe to creators to see their published videos here." : "No videos published yet. Upload the first one."} />}
+      empty={query || category !== "All" ? "No matches in creator uploads. Try a different search or category." : subscriptions ? "Subscribe to creators to see their published videos here." : "No creator uploads yet. Upload the first one."} />}
     <Pager data={feed.data} onPage={page => change({ page })} />
     {lessons.length > 0 && <section className="space-y-4">
       <h2>Motion Lab <span className="muted">· StreamSphere Originals</span></h2>
       <VideoGrid videos={lessons} />
     </section>}
-    {first && <ExternalShelf key={category + ":" + query} category={category} query={query} />}
   </div>;
 }

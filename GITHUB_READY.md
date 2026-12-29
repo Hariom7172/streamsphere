@@ -2,6 +2,8 @@
 
 [Hariom7172/streamsphere](https://github.com/Hariom7172/streamsphere) · main · [Launch record](LAUNCH_PROGRESS.md)
 
+For discovery updates, exclude both local environment files and all provider CLI caches from the index. Verify the staged export with redaction enabled, run the bundle scanner, confirm the private owner and remote main, then push only the reviewed commit. Keep production blocked when testing preview URLs.
+
 The owner authorized a private first commit and push. BeginProject is the only repository root. GitHub API confirmed the owner, private visibility, push access and an empty target. The publishing identity uses the owner's GitHub noreply address. Keep this project private. Neither an open-source license for the whole repository nor public redistribution is implied.
 
 The first private release is [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). The redacted export scan found no leaks and [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed. Verify any subsequent head against the latest run.

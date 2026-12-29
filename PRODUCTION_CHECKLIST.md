@@ -15,6 +15,11 @@ Local candidate READY WITH CONDITIONS. External staging and public rollout BLOCK
 - [x] Isolated build matched the refreshed distribution and Chrome exercised built files
 - [x] Read-only CI workflow prepared, automatic deploys disabled on main
 
+- [x] Local Google API check, live category chips and one silent embedded video in Chrome
+- [x] Encrypted local restore of 13 collections and 53 indexes on isolated data
+- [ ] Confirm staging-specific YouTube restriction, quota alerts, official player and mobile behavior through the protected URL
+- [ ] Keep production denied until separate owner approval and every release gate passes
+
 ## Release gates
 - [ ] Approve target region, supported runtime, budget, privacy and data retention policy
 - [ ] Validate exact origin, HTTPS, cookie behavior, SPA rewrites and proxy upload timeouts

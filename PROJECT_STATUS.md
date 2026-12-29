@@ -1,3 +1,18 @@
+# StreamSphere · 29 December 2026 update
+
+Local candidate **READY WITH CONDITIONS**. Public release **BLOCKED**. Latest evidence takes precedence over the 28 December audit below. See [testing](TESTING.md), [the launch tracker](LAUNCH_PROGRESS.md) and [hosted checks](LIVE_DEPLOYMENT_REPORT.md).
+
+| Check | Status | Evidence |
+|---|---|---|
+| Local YouTube key and discovery | Completed and verified | Service and IPv4 restricted. Google returned 18 items in the mixed feed. Chrome decoded all 18 thumbnails. |
+| Categories and search | Completed and verified | Five core filters in Chrome. Travel fallback returned 18, Live returned 3. Hindi pagination and English responses checked. |
+| Video delivery | Partially implemented | All 12 originals played and sought. One silent official YouTube embed advanced past 11 seconds in Chrome. Multi-device, sustained network and hosted checks still needed. |
+| Creator cover | Completed and verified | Empty state, save, replace, refresh and owner channel tested locally. |
+| Staging | Partially implemented | Free isolated backend, separate restricted key prepared. Check current hosted evidence before relying on any external URL. |
+| Commercial release | Blocked | Physical testing, operations, owner moderation, host suitability and real provider sandbox verification remain open. |
+
+Local YouTube QA uses `npm run test:youtube` and `npm run preview:youtube` in Backend after a frontend build. Missing real payment sandbox settings and remaining deployment gates are documented in [the release report](FINAL_RELEASE_REPORT.md). No percentage is assigned to the added scope.
+
 > **Historical record from 28 December.** [Current release evidence](FINAL_RELEASE_REPORT.md) and [deployment status](LIVE_DEPLOYMENT_REPORT.md) supersede the counts, permissions and provider status below.
 
 # StreamSphere 1.0 · Current project status

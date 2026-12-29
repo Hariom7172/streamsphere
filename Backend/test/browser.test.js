@@ -96,6 +96,42 @@ test("production React app, cookie sessions and Express in Chrome", { timeout: 2
     assert(await player.evaluate(el=>el.videoWidth===960 && !el.error));
   }
   console.log("12 originals decoded and played without login");
+  const clips = ["Music","Action","Entertainment"].map((category,index)=>({
+    _id:"QA_YT00000"+index,category,title:"Fixture "+category,thumbnail:"/mark.svg",
+    channelTitle:"Fixture channel",source:"youtube",definition:index===1?"hd":"sd",
+  }));
+  const youtubePattern="**/api/v1/discovery/youtube?*";
+  const embedPattern="https://www.youtube-nocookie.com/embed/**";
+  const requests=[];
+  await page.route(youtubePattern,route=>{
+    const params=new URL(route.request().url()).searchParams;
+    requests.push(params);
+    const items=clips.filter(clip=>params.has("id") ? params.get("id")===clip._id :
+      params.get("category")==="All" || params.get("category")===clip.category);
+    return route.fulfill({json:{success:true,statusCode:200,data:{items,next:null}}});
+  });
+  await page.route(embedPattern,route=>route.fulfill({contentType:"text/html",body:"<title>Mock embed</title>"}));
+  await go("/");
+  await heading("Fixture Entertainment").waitFor();
+  assert(requests.some(query=>query.get("mix")==="1"));
+  for(const item of clips){
+    await button(item.category).click();
+    await heading(item.title).waitFor();
+    assert.equal(await page.locator('a[href^="/youtube/"]').count(),1);
+  }
+  await button("Action").click();
+  await heading("Fixture Action").click();
+  const embed=page.locator("iframe");
+  assert.equal(await embed.getAttribute("src"),"https://www.youtube-nocookie.com/embed/QA_YT000001?playsinline=1");
+  assert.equal(await embed.getAttribute("referrerpolicy"),"strict-origin-when-cross-origin");
+  const previous=await embed.elementHandle();
+  await button("Reload player").click();
+  await page.waitForFunction(frame=>!frame.isConnected,previous);
+  await page.unroute(youtubePattern);
+  await page.unroute(embedPattern);
+  await go("/");
+  await originals.first().waitFor();
+  console.log("Mock YouTube mix, category changes, official embed URL and reload verified");
   await go("/explore?query=pendulum");
   await heading("A pendulum clock").waitFor();
   await go("/contact");

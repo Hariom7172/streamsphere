@@ -8,6 +8,10 @@ Within the current tab a session change cancels pending refresh and prevents del
 
 Send X-StreamSphere with the literal header value 1 on browser or cookie-authenticated mutations. Allow only the configured Origin. Server-to-server clients must also provide this header when sending cookies. A failed guard returns 403. Read X-Request-Id or the requestId on error bodies for support. Avoid logging cookies or request bodies. The one-minute in-process budgets per IP are 120 mutations overall, 15 credential operations, 12 uploads, 12 reports and 60 refreshes. Registration consumes both the credential and upload budgets. Handle 429 with Retry-After. Every successful request still requires the applicable authorization checks.
 
+## Protected staging
+
+The production-mode staging process checks the exact server-only X-StreamSphere-Preview value before CORS or user authentication. Length alone is insufficient. The trusted preview proxy overwrites this header and X-StreamSphere-Preview-Host. Never send the credential from React. GET /healthz checks database readiness only. A plain request to GET /api/v1/discovery/youtube?mix=1 must fail with 403. With proper proxy authentication the endpoint should return 200. Check data.items, disabled and unavailable separately. Browser writes additionally require a matching Origin and X-StreamSphere set to 1. The payment webhook uses its own signature verification.
+
 ## Users
 
 | Method and path | Input and result |
@@ -82,7 +86,7 @@ One play event represents the first native playing event per mounted player or a
 | PATCH /users/update-cover-image | Authenticated multipart field coverImage, JPEG, PNG or WebP up to 5 MiB. Returns the updated profile. A stored ID change during an upload conflicts. A missing legacy ID is treated as empty. Studio and Settings share the uploader. |
 | PATCH /videos/:videoId/media | Owner replacement with multipart videoFile and thumbnail. Retires replaced objects through the cleanup queue. |
 | GET /videos/:videoId/media/:kind | For new guarded uploads use video or thumbnail. Supports a single bytes range. Returns media bytes, 206 for an accepted range, 416 for invalid range, 404 when inaccessible or 502 for provider failure. Signed upstream URL stays server side. Existing downloads cannot be recalled. |
-| GET /discovery/youtube | Optional query, category, language (hi or en), token and id filters. Returns items and next for India. Disabled or unavailable flags let the original catalog continue. No engagement counters are imported. |
+| GET /discovery/youtube | Optional query, category, language (hi or en), token and id filters. For a first unfiltered page, `mix=1` interleaves Music, Action, Entertainment, Sports, Gaming and the India chart, up to 18 distinct items. Action uses trailer search. Live checks active broadcast state and excludes upcoming or recorded results. Missing category charts may use a category search. Returns `items` with provider IDs, title, channel, thumbnail and optional category and definition, plus `next` for subsequent chart pages. The definition describes the source. The player selects the actual resolution. Disabled or unavailable flags let the original catalog continue. No engagement counters are imported. |
 | GET /payments/status | Session required. Disabled for non-testers. Testers get server amount in paise, entitlement and paginated order summaries. |
 | POST /payments/checkout | Allowlisted tester only. Creates or resumes a server-priced INR order. An ambiguous creation blocks further attempts until the receipt is reconciled. |
 | POST /payments/verify | Own orderId, paymentId and signature. Valid callback signature plus a provider fetch are required. |

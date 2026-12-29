@@ -1,5 +1,6 @@
-// Private, throwaway UI demo. Never load .env or use provider credentials.
+// Private, throwaway UI demo. Only --youtube opts into the local discovery credential.
 import express from "express";
+import dotenv from "dotenv";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFile, mkdtemp, open, readFile, rm } from "node:fs/promises";
@@ -14,6 +15,11 @@ const dist = fileURLToPath(new URL("../../Frontend/Video%20Watching%20Platform/d
 await readFile(join(dist, "index.html"));
 for (const key of Object.keys(process.env)) {
   if (/^(MONGODB_|CLOUDINARY_|RAZORPAY_|YOUTUBE_|TRUST_PROXY_HOPS|LOG_REQUESTS)/i.test(key)) delete process.env[key];
+}
+if (process.argv.includes("--youtube")) {
+  const key = dotenv.parse(await readFile(".env")).YOUTUBE_API_KEY?.trim();
+  if (!key) throw Error("YOUTUBE_API_KEY missing from the local backend environment");
+  process.env.YOUTUBE_API_KEY = key;
 }
 Object.assign(process.env, {
   NODE_ENV: "test", APP_ENV: "test", ACCESS_TOKEN_SECRET: randomUUID(),

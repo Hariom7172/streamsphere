@@ -2,11 +2,19 @@
 
 29 December 2026 · Hosted staging **BLOCKED** · Public promotion **BLOCKED**
 
-- Private repository [Hariom7172/streamsphere](https://github.com/Hariom7172/streamsphere), branch main. Published application commit [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed all steps. [Release log](LAUNCH_PROGRESS.md).
-- Render and Vercel account sign-ins verified. Vercel project streamsphere created in the operator's Hobby workspace and connected to the private GitHub repository. Deployment protection is configured. Render workspace selected. No hosted URLs verified yet.
-- Approved non-production Atlas cluster, new database streamsphere_staging. A scoped ping returned success and the target contained zero collections at preflight. The 13 application models then initialized successfully. Express on loopback returned health and public feed 200, four protected routes 401 and foreign-origin mutation 403. Hosting network access remains unverified.
+- Private repository [Hariom7172/streamsphere](https://github.com/Hariom7172/streamsphere), branch main. Initial application commit [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed all steps. [Release log](LAUNCH_PROGRESS.md).
+- Render and Vercel account sign-ins verified. Vercel project streamsphere created in the operator's Hobby workspace and connected to the private GitHub repository. Deployment protection is configured. Render workspace selected. Render URL [streamsphere-staging.onrender.com](https://streamsphere-staging.onrender.com).
+- Approved non-production Atlas cluster, new database streamsphere_staging. A scoped ping returned success and the target contained zero collections at preflight. The 13 application models then initialized successfully. Express on loopback returned health and public feed 200, four protected routes 401 and foreign-origin mutation 403. The staging service subsequently passed its provider readiness check.
 - Local preview uses a disposable database and local media. Run npm run preview:local from Backend after a verified frontend build. The loopback address changes on restart. GET /healthz returned HTTP 200 with ready true. Synthetic dashboard upload and real JPEG decoding passed locally.
 - Staging Cloudinary evidence came from the local API with a disposable DB and an isolated free provider folder. No paid resources or live payments activated. No hosting subscription purchased. Provider charges and bandwidth at scale are unverified.
+
+## Hosted results
+
+Application [6e658f4](https://github.com/Hariom7172/streamsphere/commit/6e658f41d45a7bde95bb19cb948ff46a4c894e34) on private main passed [GitHub Actions](https://github.com/Hariom7172/streamsphere/actions/runs/52455474204). Render deployed this SHA from the authorized private repository. [Staging readiness](https://streamsphere-staging.onrender.com/healthz) returned HTTP 200, ready true and HSTS. The unauthenticated direct API returned 403 as required. Render confirmed free plan, Singapore region, Backend root and automatic deployment off.
+
+The initial Vercel API request specified preview. Vercel classified the first deployment as production and assigned three aliases. This was an unintended production deployment. The project was paused as soon as the classification was identified. All four URLs returned HTTP 503 after the pause. Traffic before the pause is unknown. No production database or payment gateway was configured. Do not treat a build marked READY as release approval.
+
+The owner approved the production deny rule. After publishing and confirming the active rule the project was unpaused. A subsequent check of the same four URLs returned HTTP 403 on one and login redirects on three. Never disable the rule to test a preview. The first explicit preview retry returned HTTP 400. No passing hosted acceptance is inferred from these protection checks.
 
 ## Staging acceptance
 

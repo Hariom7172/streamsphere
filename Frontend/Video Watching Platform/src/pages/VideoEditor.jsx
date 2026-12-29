@@ -1,3 +1,4 @@
+import { categories } from "../services/categories";
 import { toast } from "../services/toast";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -55,7 +56,8 @@ export default function VideoEditor() {
       </>}
       <label>Title<input name="title" className="field" maxLength={150} required defaultValue={item?.title} /></label>
       <label>Description<textarea name="description" className="field" maxLength={5000} defaultValue={item?.description} /></label>
-      <label>Category<input className="field" name="category" maxLength={50} defaultValue={item?.category || "General"} /></label>
+      <label>Category<input className="field" name="category" list="video-categories" maxLength={50} defaultValue={item?.category || "General"} />
+        <datalist id="video-categories">{categories.slice(1).map(label => <option key={label} value={label} />)}</datalist></label>
       <label>Tags (comma separated)<input className="field" name="tags" maxLength={500} value={tags}
         aria-invalid={Boolean(tagError)} aria-describedby="tag-count" onChange={e => setDraft(e.target.value)} /></label>
       <p id="tag-count" aria-live="polite" className={tagError ? "problem" : "muted"}>{entered.length}/10 tags {tagError}</p>
