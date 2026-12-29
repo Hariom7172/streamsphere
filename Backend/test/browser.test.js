@@ -293,8 +293,14 @@ test("production React app, cookie sessions and Express in Chrome", { timeout: 2
   await button("Remove from Watch later").waitFor();
   await button("Like").press("Enter");
   await button("Unlike").waitFor();
-  await button("Save").press("Enter");
-  await button("Save here").press("Enter");
+  const playlistResponse = page.waitForResponse(response =>
+    response.request().method() === "GET" && new URL(response.url()).pathname === "/api/v1/playlists");
+  await button("Save").click();
+  await heading("Save to playlist").waitFor();
+  const lists = await playlistResponse;
+  assert.equal(lists.status(), 200);
+  assert((await lists.json()).data.items.some(list => list.title === "Later"));
+  await button("Save here").click();
   await page.getByText("Saved to Later").waitFor();
   await page.getByLabel("comment", { exact: true }).fill("Useful");
   await button("Post comment").press("Enter");
