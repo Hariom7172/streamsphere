@@ -25,6 +25,9 @@ export function validateConfig(env) {
     } catch { errors.add(key); }
   }
   if (env.STREAMSPHERE_MEDIA_FOLDER && !/^[a-zA-Z0-9_-]{1,80}$/.test(env.STREAMSPHERE_MEDIA_FOLDER)) errors.add("STREAMSPHERE_MEDIA_FOLDER");
-  if (env.APP_ENV === "staging" && env.NODE_ENV === "production" && env.DB_NAME !== "streamsphere_staging") errors.add("DB_NAME");
+  if (env.APP_ENV === "staging" && env.NODE_ENV === "production") {
+    if (env.DB_NAME !== "streamsphere_staging") errors.add("DB_NAME");
+    if (!/^[a-zA-Z0-9_-]{32,128}$/.test(env.STAGING_PROXY_SECRET || "")) errors.add("STAGING_PROXY_SECRET");
+  }
   return [...errors];
 }

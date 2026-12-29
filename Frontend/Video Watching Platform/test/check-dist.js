@@ -20,6 +20,6 @@ assert(scripts.length > 1, "Expected multiple route chunks");
 const content = await Promise.all(scripts.map(file => readFile(join(root, "assets", file), "utf8")));
 const all = [html, ...content, await readFile(join(root, "theme.js"), "utf8")].join("\n");
 assert(all.includes("/api/v1"));
-assert(!/mongodb(?:\+srv)?:\/\/|CLOUDINARY_API_SECRET|ACCESS_TOKEN_SECRET|REFRESH_TOKEN_SECRET|STRIPE_SANDBOX_KEY|RAZORPAY_KEY_SECRET|RAZORPAY_WEBHOOK_SECRET|YOUTUBE_API_KEY|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/(?:localhost|127\.0\.0\.1):\d+\/api/.test(all),
+assert(!/mongodb(?:\+srv)?:\/\/|CLOUDINARY_API_SECRET|ACCESS_TOKEN_SECRET|REFRESH_TOKEN_SECRET|STAGING_PROXY_SECRET|STRIPE_SANDBOX_KEY|RAZORPAY_KEY_SECRET|RAZORPAY_WEBHOOK_SECRET|YOUTUBE_API_KEY|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/(?:localhost|127\.0\.0\.1):\d+\/api/.test(all),
   "Unexpected configuration markers. Review locally without printing matched content.");
 console.log("Verified", references.length, "HTML references and", scripts.length, "script chunks using the local API prefix");

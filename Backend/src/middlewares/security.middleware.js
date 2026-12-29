@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { ApiError } from "../utils/ApiError.js";
 
 // Single-process budget. A multi-instance deployment must also enforce it at ingress.
@@ -24,6 +24,23 @@ export function rateLimit(limit, windowMs = 60000) {
   };
 }
 
+// Only the protected preview's upstream rewrite receives this server credential.
+// Health remains suitable for Render. Webhooks have their own raw-body signature.
+export function previewAccess(req, _res, next) {
+  if (process.env.APP_ENV !== "staging" || process.env.NODE_ENV !== "production" ||
+      (req.method === "GET" && req.path === "/healthz") ||
+      (req.method === "POST" && req.path === "/api/v1/payments/webhook")) return next();
+  const expected = Buffer.from(process.env.STAGING_PROXY_SECRET || "");
+  const actual = Buffer.from(req.get("X-StreamSphere-Preview") || "");
+  if (expected.length < 32 || expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+    return next(new ApiError(403, "Preview access required"));
+  }
+  // Vercel overwrites both headers. Never authorize a different browser origin.
+  const host = req.get("X-StreamSphere-Preview-Host");
+  if (host && /^streamsphere-[a-z0-9-]+\.vercel\.app$/.test(host)) req.previewOrigin = "https://" + host;
+  next();
+}
+
 export function protect(req, res, next) {
   req.id = randomUUID();
   res.set({
@@ -42,7 +59,7 @@ export function protect(req, res, next) {
   }
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     const origin = req.get("Origin");
-    if (origin && origin !== process.env.CORS_ORIGIN) return next(new ApiError(403, "Origin denied"));
+    if (origin && origin !== (req.previewOrigin || process.env.CORS_ORIGIN)) return next(new ApiError(403, "Origin denied"));
     if ((origin || req.get("Cookie") || req.get("Sec-Fetch-Site")) && req.get("X-StreamSphere") !== "1") {
       return next(new ApiError(403, "Missing request verification header"));
     }

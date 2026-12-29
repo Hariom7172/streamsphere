@@ -1,6 +1,6 @@
 # StreamSphere · 29 December 2026
 
-[Launch tracker](LAUNCH_PROGRESS.md) now records progress. Dashboard cover added and browser-verified. 64 automated checks passed. [Release gates](PRODUCTION_CHECKLIST.md) remain open.
+[Launch tracker](LAUNCH_PROGRESS.md) now records progress. Dashboard cover added and browser-verified. 65 repeatable checks passed across the latest individual runs. [Release gates](PRODUCTION_CHECKLIST.md) remain open.
 
 > **Historical record from 28 December.** [Current release evidence](FINAL_RELEASE_REPORT.md) and [deployment status](LIVE_DEPLOYMENT_REPORT.md) supersede the counts, permissions and provider status below.
 

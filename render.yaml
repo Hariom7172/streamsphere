@@ -19,6 +19,8 @@ services:
         value: staging
       - key: CORS_ORIGIN
         sync: false
+      - key: STAGING_PROXY_SECRET
+        sync: false
       - key: TRUST_PROXY_HOPS
         sync: false
       - key: DB_NAME

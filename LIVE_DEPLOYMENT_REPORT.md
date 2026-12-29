@@ -2,10 +2,10 @@
 
 29 December 2026 · Hosted staging **BLOCKED** · Public promotion **BLOCKED**
 
-- Private repository [Hariom7172/streamsphere](https://github.com/Hariom7172/streamsphere), target main. Verify publication and Actions in [the release log](LAUNCH_PROGRESS.md).
-- Vercel preview, production, Render backend and hosted health URLs are not verified. No public endpoint is claimed.
-- Approved non-production Atlas cluster, new database streamsphere_staging. A scoped ping returned success and the target contained zero collections at preflight. Hosting network access and application writes remain unverified.
-- Local preview uses a disposable database and local media. Run npm run preview:local from Backend after a verified frontend build. The loopback address changes on restart. GET /healthz must return HTTP 200 with ready true before use.
+- Private repository [Hariom7172/streamsphere](https://github.com/Hariom7172/streamsphere), branch main. Published application commit [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed all steps. [Release log](LAUNCH_PROGRESS.md).
+- Render and Vercel account sign-ins verified. Vercel project streamsphere created in the operator's Hobby workspace and connected to the private GitHub repository. Deployment protection is configured. Render workspace selected. No hosted URLs verified yet.
+- Approved non-production Atlas cluster, new database streamsphere_staging. A scoped ping returned success and the target contained zero collections at preflight. The 13 application models then initialized successfully. Express on loopback returned health and public feed 200, four protected routes 401 and foreign-origin mutation 403. Hosting network access remains unverified.
+- Local preview uses a disposable database and local media. Run npm run preview:local from Backend after a verified frontend build. The loopback address changes on restart. GET /healthz returned HTTP 200 with ready true. Synthetic dashboard upload and real JPEG decoding passed locally.
 - Staging Cloudinary evidence came from the local API with a disposable DB and an isolated free provider folder. No paid resources or live payments activated. No hosting subscription purchased. Provider charges and bandwidth at scale are unverified.
 
 ## Staging acceptance
@@ -20,7 +20,7 @@ Each row requires a real hosted run. The final column gives narrower evidence an
 | 04 | Search returns relevant results | NOT TESTED | Pendulum keyword + MongoDB queries |
 | 05 | Categories work | NOT TESTED | API category filter |
 | 06 | Video playback starts | NOT TESTED | Chrome playback |
-| 07 | Video seeking works | NOT TESTED | Local resume and Cloudinary range |
+| 07 | Video seeking works | NOT TESTED | 12 local seeks plus Cloudinary range |
 | 08 | Registration works | NOT TESTED | Multipart registration |
 | 09 | Login works | NOT TESTED | Cookie session |
 | 10 | Refreshing a protected page maintains the session | NOT TESTED | Protected reload + two-tab refresh |

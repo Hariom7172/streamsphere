@@ -3,12 +3,12 @@
 | Repeatable automated suite | Passed | Failed | Skipped |
 |---|---:|---:|---:|
 | Model assertions | 22 | 0 | 0 |
-| Backend Node leaf checks | 33 | 0 | 0 |
+| Backend Node leaf checks | 34 | 0 | 0 |
 | Frontend | 8 | 0 | 0 |
 | Chrome production bundle | 1 | 0 | 0 |
-| **Total** | **64** | **0** | **0** |
+| **Total** | **65** | **0** | **0** |
 
-The backend Node runner counted 36 entries including three enclosing tests. The seven added leaves are two YouTube discovery scenarios and five Razorpay simulator scenarios. The browser journey counts once. Hosted staging and physical device checks are outside this total.
+The backend Node runner counted 37 entries including three enclosing tests. The eight added leaves include two YouTube discovery scenarios, five Razorpay simulator scenarios and one protected staging proxy case. The browser journey counts once. Hosted staging and physical device checks are outside this total.
 
 - Windows Chrome initially timed out starting disposable MongoDB. The independent model runner hit the same 10-second startup threshold. Both now allow 60 seconds for startup. Repeated final runs passed. No assertions removed.
 - Studio tested the empty dashboard, JPEG/PNG preview workflow, discard, save, Settings synchronization, replacement at 360 pixels, reload and owner channel. The HTTP suite removed the cover ID from a synthetic legacy account before uploading. File provider calls in the repeatable suite are mocks.
@@ -17,6 +17,12 @@ The backend Node runner counted 36 entries including three enclosing tests. The 
 - On Linux x64, scripts/linux-check.sh checked the Node 26.5.0 download, clean installs from both locks, a native bcrypt round trip, Express import, frontend tests, lint, build and asset verification. It does not run a Linux browser or hosted deployment.
 - Separate 28 December real Cloudinary run passed for small disposable assets. Playback advanced beyond 3.2 seconds. Range bytes 10–109 returned 100 bytes and 206. Direct unsigned reads returned 401. Hidden guest reads returned 404. Owner range remained 206. Replacement and cleanup completed with zero created assets outstanding. Repeat only after confirming isolation and free quota. Backend/test/cloud-staging.js is opt-in and reads the Cloudinary settings from the local server environment file.
 - Real YouTube, Razorpay checkout and signed hosted webhook delivery, physical devices, high-volume upload and hosted acceptance remain unverified. See [the 30 checks](LIVE_DEPLOYMENT_REPORT.md).
+
+## Read-only guest smoke
+
+From Backend set STREAMSPHERE_PREVIEW_ORIGIN to the exact operator-approved staging HTTPS origin or the printed local demo origin without a trailing slash. Run `node test/guest-smoke.js` in a shell with Chrome. The script uses an anonymous browser and accepts no passwords or session credentials. If the deployment requires provider sign-in, perform provider-authorized preview QA. Do not lift access protection for the test.
+
+A separate loopback run passed health, anonymous access denial, 12 original links, all 12 playback and seek checks, mobile navigation, category, keyword and seven policy routes. This supplements the 65 routine checks.
 
 ## Reproduction and historical evidence
 

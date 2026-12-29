@@ -2,7 +2,7 @@
 
 **Local candidate READY WITH CONDITIONS. Public launch BLOCKED.** See [deployment evidence](LIVE_DEPLOYMENT_REPORT.md), [release log](LAUNCH_PROGRESS.md), [testing](TESTING.md) and [operations](DEPLOYMENT.md). This section supersedes the previous snapshot below.
 
-Dashboard par cover image ab add aur replace kar sakte hain. Reload aur mobile layout Chrome mein verify hue. Guest ko 12 original playable videos milte hain. 64 automated checks pass hue. Real Cloudinary mein chhote test uploads aur protected playback verify hue. Hosted login, full upload size, physical devices, policy approval aur restore drill abhi baaki hain.
+Dashboard par cover image ab add aur replace kar sakte hain. Reload aur mobile layout Chrome mein verify hue. Guest ko 12 original playable videos milte hain. 65 repeatable checks ke latest runs pass hue. Real Cloudinary mein chhote test uploads aur protected playback verify hue. Hosted login, full upload size, physical devices, policy approval aur restore drill abhi baaki hain.
 
 | Area | Decision | Evidence and remaining conditions |
 |---|---|---|
@@ -12,7 +12,11 @@ Dashboard par cover image ab add aur replace kar sakte hain. Reload aur mobile l
 | Community and moderation | READY WITH CONDITIONS | Synthetic interaction, roles, takedown, appeal and restoration tested. Assign human review and escalation coverage. |
 | Payments | BLOCKED | Razorpay test-only orders and 30-day pass tested via simulator. No real checkout verified. Commercial activation requires new approval. |
 | Accessibility | READY WITH CONDITIONS | Five desktop Chrome widths, selected axe checks and keyboard paths. Original MVP acceptance remains 19 of 20 with cross-device assessment partial. |
-| Hosting | BLOCKED | Verify accounts, limits, isolated staging, deployment SHA, acceptance matrix, restore, alerts and production configuration. |
+| Hosting | BLOCKED | Accounts verified. Check limits, isolated staging, deployment SHA, acceptance matrix, restore, alerts and production configuration. |
+
+## Publication
+
+Private main verified at [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed. Current deployment status and remaining authorizations are tracked separately. The local Express preflight successfully initialized 13 models on the approved non-production Atlas staging database. No production database was accessed.
 
 ## Historical baseline
 

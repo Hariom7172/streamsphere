@@ -5,9 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "git": {
-    "deploymentEnabled": {
-      "main": false
-    }
+    "deploymentEnabled": false
   },
   "routes": [
     {
@@ -24,6 +22,21 @@
     {
       "src": "/api/(.*)",
       "dest": "${BACKEND_URL}/api/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-streamsphere-preview" },
+          "args": "${STAGING_PROXY_SECRET}",
+          "env": ["STAGING_PROXY_SECRET"]
+        },
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-streamsphere-preview-host" },
+          "args": "$host"
+        }
+      ],
       "env": [
         "BACKEND_URL"
       ]

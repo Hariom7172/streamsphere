@@ -64,7 +64,7 @@ The [server template](Backend/.env.example) lists MONGODB_URI, DB_NAME, CORS_ORI
 
 Run `npm test` in both packages. Run `npm run lint`, `npm run build` and `node test/check-dist.js` in the frontend. With Chrome installed, set RC_DIST to 1 and run `npm run test:browser` in Backend. See [testing](TESTING.md) for prerequisites.
 
-Render and Vercel configurations target a manually gated staging rollout. Physical devices, provider sign-in, hosted cookies, production-volume uploads, restore, policy review and commercial eligibility remain release checks. See [launch progress](LAUNCH_PROGRESS.md).
+Render and Vercel configurations target a manually gated staging rollout. Physical devices, hosted cookies, production-volume uploads, restore, policy review and commercial eligibility remain release checks. See [launch progress](LAUNCH_PROGRESS.md).
 
 ## Project map
 

@@ -31,6 +31,9 @@ test("startup validation rejects insecure configuration and returns names only",
     ACCESS_TOKEN_EXPIRES_IN: "15m", REFRESH_TOKEN_EXPIRES_IN: "1d", CLOUDINARY_CLOUD_NAME: "mock",
     CLOUDINARY_API_KEY: randomUUID(), CLOUDINARY_API_SECRET: randomUUID() };
   assert.deepEqual(validateConfig(env), []);
+  const staging = { ...env, APP_ENV: "staging", DB_NAME: "streamsphere_staging" };
+  assert.deepEqual(validateConfig(staging), ["STAGING_PROXY_SECRET"]);
+  assert.deepEqual(validateConfig({ ...staging, STAGING_PROXY_SECRET: randomUUID() }), []);
   for (const [name, value] of Object.entries({ DB_NAME: "", CORS_ORIGIN: "http://example.test", TRUST_PROXY_HOPS: "all",
     ACCESS_TOKEN_SECRET: "short", REFRESH_TOKEN_EXPIRES_IN: "bad", PORT: "65536", MONGODB_URI: "invalid" })) {
     assert.deepEqual(validateConfig({ ...env, [name]: value }), [name]);
@@ -67,6 +70,26 @@ test("Release candidate HTTP scenarios", async t => {
   const post = (path, cookie, body, status = 201) => api("POST", path, cookie, body, status);
   const patch = (path, cookie, body, status) => api("PATCH", path, cookie, body, status);
   const del = (path, cookie = member, status) => api("DELETE", path, cookie, null, status);
+  await t.test("protected staging requires the proxy and matches the preview origin", async sub => {
+    const secret = randomUUID();
+    const before = { ...process.env };
+    Object.assign(process.env, { NODE_ENV: "production", APP_ENV: "staging", STAGING_PROXY_SECRET: secret });
+    sub.after(() => {
+      for (const key of ["NODE_ENV","APP_ENV","STAGING_PROXY_SECRET"]) {
+        if (before[key] === undefined) delete process.env[key];
+        else process.env[key] = before[key];
+      }
+    });
+    assert.equal((await fetch(origin + "/healthz")).status, 200);
+    await request("GET","videos",403);
+    await request("GET","videos",403,null,"",{"X-StreamSphere-Preview": randomUUID()});
+    const host = "streamsphere-test.vercel.app";
+    const headers = {"X-StreamSphere-Preview":secret,"X-StreamSphere-Preview-Host":host};
+    await request("GET","videos",200,null,"",headers);
+    await request("POST","users/logout",403,null,"",{...headers,Origin:"https://other.example"});
+    await request("POST","users/logout",200,null,"",{...headers,Origin:"https://" + host});
+  });
+
   await t.test("CSRF, request IDs, stale accounts and digest-only session persistence", async () => {
     const response = await fetch(origin + "/api/v1/users/logout", { method: "POST", headers: { cookie: member } });
     assert.equal(response.status, 403);
