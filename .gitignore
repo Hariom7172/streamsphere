@@ -1,0 +1,72 @@
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/coverage/
+**/.env
+**/.env.*
+!**/.env.example
+**/*.local
+**/*.log
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/.npmrc
+**/.aws/
+**/.ssh/
+**/.postman/
+**/postman/
+**/*postman_environment*
+**/public/temp/
+**/uploads/
+**/dump/
+**/dumps/
+**/backups/
+**/*.bson
+**/*.archive
+**/*.sqlite*
+**/credentials*.json
+**/*service-account*.json
+**/tokens*.json
+**/.cache/
+**/test-results/
+**/playwright-report/
+**/.vscode/
+**/.idea/
+**/.DS_Store
+**/Thumbs.db
+**/logs/
+**/tmp/
+**/temp/
+**/*.dump
+**/*.sql
+**/*.bak
+**/*.tar.gz
+**/*.zip
+**/*.gz
+**/.netrc
+**/.secrets/
+**/*credentials*
+**/*access_token*
+**/*access-token*
+**/*refresh-token*
+**/secrets.*
+**/id_rsa*
+**/id_ed25519*
+**/*.jks
+**/postman*/
+**/*.postman_globals.json
+**/.codex/
+**/.agents/
+
+# Local administration and obsolete scaffold artwork
+Backend/check-db.js
+Backend/drop-id-index.js
+Frontend/Video Watching Platform/src/assets/hero.png
+Frontend/Video Watching Platform/src/assets/react.svg
+Frontend/Video Watching Platform/src/assets/vite.svg
+Frontend/Video Watching Platform/public/favicon.svg
+Frontend/Video Watching Platform/public/icons.svg
+**/.vercel/
+**/.render/
+**/node_modules/.cache/

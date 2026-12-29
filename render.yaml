@@ -1,0 +1,49 @@
+# Create a separate staging service. No managed DB, cron or paid resources.
+services:
+  - type: web
+    name: streamsphere-staging
+    runtime: node
+    plan: free
+    rootDir: Backend
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "26.5.0"
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: staging
+      - key: CORS_ORIGIN
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        sync: false
+      - key: DB_NAME
+        value: streamsphere_staging
+      - key: MONGODB_URI
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: REFRESH_TOKEN_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_EXPIRES_IN
+        value: 15m
+      - key: REFRESH_TOKEN_EXPIRES_IN
+        value: 7d
+      - key: LOG_REQUESTS
+        value: "true"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_AUTHENTICATED_MEDIA
+        value: "true"
+      - key: STREAMSPHERE_MEDIA_FOLDER
+        value: streamsphere_staging
+      - key: RAZORPAY_TEST_ENABLED
+        value: "false"

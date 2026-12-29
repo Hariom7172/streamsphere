@@ -1,0 +1,20 @@
+export const contact = "tomcruis1113@gmail.com";
+export const pages = {
+  about: ["About Us", "StreamSphere is an independent video platform operated by Hariom Pandey, an independent developer in India.",
+    "Watch original lessons and published videos without an account. With an account, you can publish videos, follow channels, join conversations and manage private playlists."],
+  privacy: ["Privacy Policy", "Review draft. StreamSphere uses account details, images and a password hash for your profile and sign-in. HTTP-only cookies maintain a session. Theme preferences and a session change marker may be stored on this device.",
+    "Published videos, public profiles, comments and tweets can be visible to visitors. Following, likes, history, saved positions and playlists support your library. Reports and appeals are available to authorized reviewers. Operational logs may include request IDs, routes, status and duration.",
+    "Media and application providers process data to deliver the service. Optional YouTube discovery sends search terms, language and region to Google. Viewing YouTube thumbnails or playing embeds connects your browser to Google. Optional test checkout contacts Razorpay for authorized testers only.",
+    "Contact the operator for access, correction, deletion or grievance requests. Review of retention periods, age handling, provider terms, user rights and cross-border processing is pending."],
+  terms: ["Terms and Conditions", "Review draft. Use StreamSphere only for lawful viewing and sharing. Keep your login secure. Publish only material you have permission to distribute and respect the rights of others.",
+    "Channel follows are free. External videos remain subject to the provider’s terms. Content can become unavailable due to removal, moderation or provider restrictions. A previously shared public media link may continue to work.",
+    "Use the reporting and appeal tools for moderation concerns. The final user terms and applicable rights require owner and professional review."],
+  guidelines: ["Community Guidelines", "Share accurate descriptions and respect others. Do not post illegal material, harassment, threats, hateful abuse, exploitation, deceptive spam, impersonation, non-consensual private information or content that infringes rights.",
+    "Use Report on a video, comment or channel to flag an issue. Avoid including sensitive information in your report. Decisions may include takedown or suspension. Visit My reports to appeal an action or use the suspension appeal link at sign-in."],
+  copyright: ["Copyright Reporting Policy", "Review draft. Rights holders or authorized representatives can use the email below with the subject Copyright report. Identify the work, the exact StreamSphere links, the basis of your authority, the issue and a way to contact you.",
+    "Do not send passwords, identity documents or unnecessary personal details. Signed-in viewers can also report a rights violation in the app. For externally hosted material, the original host may need a separate report. Disputed decisions can be raised with the operator."],
+  contact: ["Contact Us", "Hariom Pandey · Independent developer · India",
+    "Use the public email below for support, user grievances, copyright complaints and business inquiries. Include a relevant page link and a short description. Never email login codes, credentials or payment details."],
+  refunds: ["Refund and Cancellation Policy", "Draft for owner and professional review. StreamSphere does not currently offer live paid plans. Following a channel is free. Closing the test checkout does not cancel a free channel follow.",
+    "Authorized test payments use a sandbox. No commercial prices, cancellation periods, eligibility rules or refund timelines have been adopted. Contact the operator about any unexpected billing issue without sharing sensitive payment information."],
+};

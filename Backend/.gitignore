@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+public/temp/*
+!.gitkeep
+*.log
+coverage/
+.postman/
+postman/globals/
+postman/**/workspace.globals.yaml
+postman/**/environments/

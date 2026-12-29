@@ -1,0 +1,38 @@
+name: StreamSphere checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  local-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VITE_API_URL: /api/v1
+      RC_DIST: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.5.0'
+          cache: npm
+          cache-dependency-path: |
+            Backend/package-lock.json
+            Frontend/Video Watching Platform/package-lock.json
+      - run: npm ci
+        working-directory: Backend
+      - run: npm ci
+        working-directory: Frontend/Video Watching Platform
+      - run: npm test
+        working-directory: Backend
+      - run: npm test
+        working-directory: Frontend/Video Watching Platform
+      - run: npm run lint
+        working-directory: Frontend/Video Watching Platform
+      - run: npm run build
+        working-directory: Frontend/Video Watching Platform
+      - run: node test/check-dist.js
+        working-directory: Frontend/Video Watching Platform
+      - run: npm run test:browser
+        working-directory: Backend
