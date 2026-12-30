@@ -14,8 +14,8 @@ export default defineConfig({
         handler(html) {
           return html.replace("/src/main.jsx", "/src/public-main.jsx")
             .replace("Discover original videos on StreamSphere, follow creators and save your favorite lessons.",
-              "Explore twelve short visual lessons on sound, motion and geometry. Watch for free without an account.")
-            .replace("Explore Motion Lab and discover independent video creators.", "Twelve silent lessons about patterns and motion.")
+              "Browse YouTube videos across music, gaming, sports and more. Watch for free, including twelve original visual lessons.")
+            .replace("Explore Motion Lab and discover independent video creators.", "Discover YouTube videos and StreamSphere Originals.")
             .replace('<script src="/theme.js"></script>', "")
             .replace('href="/mark.svg"', 'href="./public/mark.svg"');
         },

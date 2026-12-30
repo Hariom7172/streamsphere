@@ -1,6 +1,6 @@
 import { get } from "node:https";
 import { ApiError } from "../utils/ApiError.js";
-import { field } from "../utils/validation.js";
+import { field } from "../utils/field.js";
 
 const categories = new Map([
   ["Music", "10"], ["Entertainment", "24"], ["Gaming", "20"], ["Sports", "17"],
@@ -82,7 +82,7 @@ export function youtubeService(transport = fetchYouTube, clock = Date.now) {
     const url = new URL("https://www.googleapis.com/youtube/v3/" + resource);
     url.search = new URLSearchParams(fields);
     const result = await transport(url, {
-      headers: { "x-goog-api-key": process.env.YOUTUBE_API_KEY }, redirect: "error", signal: AbortSignal.timeout(6000),
+      headers: { "x-goog-api-key": process.env.YOUTUBE_API_KEY.trim() }, redirect: "error", signal: AbortSignal.timeout(6000),
     });
     if (result.status === 403 || result.status === 429) cooldown = clock() + 300000;
     if (!result.ok) {

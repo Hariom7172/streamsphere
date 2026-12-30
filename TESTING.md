@@ -1,5 +1,13 @@
 # StreamSphere · 30 December 2026
 
+## Guest YouTube update
+
+The two targeted backend suites passed 24 Node entries including parent tests, using isolated MongoDB and simulated payment services. Eight frontend tests, lint, both builds and bundle checks passed. Local and hosted Chrome viewer runs passed with a stubbed player frame. Checks include five YouTube categories, more results, direct watch reload, no guest history in browser storage, all twelve originals and ten excluded paths. Local axe checks passed at 360, 768 and 1440 pixels.
+
+A separate signed-out Chrome run used a real YouTube player on the public URL. The playhead advanced through 0.19, 2.22, 4.28 and 6.31 seconds with no private API requests. This sample covers one spoken video. Provider availability, physical devices and sustained load remain unverified.
+
+## Earlier static release
+
 The public viewing test runs from Backend using `node test/viewing-smoke.js` locally or `node test/viewing-smoke.js https://streamsphere-watch.vercel.app` against the public deployment. Both passed. All 12 posters decoded, playback advanced and every video sought to four seconds. One byte-range request returned 206 and 100 bytes. Search, no-results recovery, categories, themes, direct watch reload, 360/768/1440 px layout, five information routes and eight excluded routes passed. This is desktop Chrome emulation. Local axe checks used selected WCAG 2.0 and 2.1 A/AA tags. No physical-device or sustained-load claim.
 
 The first local run exposed the host configuration file through Express static serving. Moving it outside the web root corrected the response. The initial lint run included generated assets and a mixed React entry. The output directory is now ignored and the viewer component and root mount are split. The corrected lint run, eight client tests, static build checks, 22 model assertions and 41 backend runner entries passed. The backend counts include enclosing tests.

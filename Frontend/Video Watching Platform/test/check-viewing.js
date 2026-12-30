@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { checkTiming } from "./catalog-timing.js";
 import { lessons } from "../src/services/lessons.js";
 
@@ -30,10 +30,10 @@ for (const path of files) {
     "Unexpected server or account marker in the public bundle");
 }
 const headers = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self'; connect-src 'self'; object-src 'none'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
-  "Referrer-Policy": "no-referrer",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 };
 const config = {
@@ -43,8 +43,16 @@ const config = {
   buildCommand: "",
   headers: [{ source: "/(.*)", headers: Object.entries(headers).map(([key, value]) => ({ key, value })) },
     { source: "/assets/(.*)", headers: [{key:"Cache-Control", value:"public, max-age=31536000, immutable"}] }],
-  rewrites: [...lessons.map(item => "watch/" + item._id), "about","privacy","terms","copyright","contact"]
+  rewrites: [...lessons.map(item => "watch/" + item._id), "youtube/:id([A-Za-z0-9_-]{11})", "about","privacy","terms","copyright","contact"]
     .map(path => ({ source: "/" + path, destination: "/index.html" })),
 };
 await writeFile(new URL("../vercel.json", root), JSON.stringify(config, null, 2));
+// Package only the read-only endpoint and its dependency-free server modules.
+const backend = new URL("../../../Backend/", import.meta.url);
+for (const path of ["api/discover.js", "src/services/youtube.js", "src/utils/field.js", "src/utils/ApiError.js"]) {
+  const output = new URL("../" + path, root);
+  await mkdir(new URL("./", output), { recursive: true });
+  await copyFile(new URL(path, backend), output);
+}
+await writeFile(new URL("../package.json", root), JSON.stringify({ private: true, type: "module" }));
 console.log("Public viewing bundle checked. Twelve original pairs, frame timing, static assets and route allowlist verified.");

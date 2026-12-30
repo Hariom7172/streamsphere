@@ -3,8 +3,44 @@ import assert from "node:assert/strict";
 import { randomUUID, createHmac } from "node:crypto";
 import { fixture, png } from "./fixture.js";
 import { fetchYouTube, youtubeService } from "../src/services/youtube.js";
+import { publicFeed } from "../api/discover.js";
 import { Payment, PaymentEvent } from "../src/models/payment.model.js";
 import { entitled, reconcileDue, settings } from "../src/services/razorpay.js";
+
+test("guest feed rejects user input, merges parallel reads and bounds stale results", async () => {
+  let now = 0, offline = false;
+  const calls = [];
+  const handler = publicFeed(async options => {
+    if (offline) throw new Error("private failure details");
+    calls.push(options);
+    return { items: [{ _id: options.category }, { _id: "shared" }] };
+  }, () => now);
+  async function request(method = "GET", url = "/api/discover") {
+    const headers = {};
+    const res = { setHeader(key,value) { headers[key] = value; }, end(data) { this.data = JSON.parse(data); } };
+    await handler({ method, url }, res);
+    return { status: res.statusCode, data: res.data, headers };
+  }
+  assert.equal((await request("POST")).status, 405);
+  assert.equal((await request("GET", "/api/discover?query=x")).status, 400);
+  assert.equal(calls.length, 0);
+  const [a,b] = await Promise.all([request(),request()]);
+  assert.deepEqual(a,b);
+  assert.equal(a.status, 200);
+  assert.equal(a.data.items.length, 18);
+  assert.equal(calls.length, 17);
+  assert(calls.every(input => Object.keys(input).join() === "category"));
+  assert.deepEqual(await request(), a);
+  assert.equal(calls.length, 17);
+  offline = true;
+  now = 7 * 3600000;
+  assert.equal((await request()).status, 200);
+  now = 25 * 3600000;
+  const failure = await request();
+  assert.equal(failure.status, 503);
+  assert.equal(failure.headers["Cache-Control"], "no-store");
+  assert(!JSON.stringify(failure).includes("private"));
+});
 
 test("discovery transport refuses foreign hosts and other Google services before making requests", () => {
   for (const target of ["https://invalid.example/youtube/v3/videos", "https://www.googleapis.com/drive/v3/files",

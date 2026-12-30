@@ -1,5 +1,11 @@
 # StreamSphere HTTP contract
 
+## Public viewing site
+
+`GET /api/discover` on streamsphere-watch returns a shared JSON catalog with `items` and a millisecond `timestamp`. No credentials, parameters or user data are needed. Extra parameters return 400, other methods return 405 in the handler, and unavailable discovery returns 503. Search runs locally within the returned collection. The viewer uses YouTube's embedded player and makes no history writes.
+
+## Full application
+
 All paths below use /api/v1. JSON success contains success, statusCode, data and message. Errors have success false, statusCode and message. The React auth service unwraps the Axios envelope, then AuthProvider reads data. Other screens use useResource for GET and useAction with the shared Axios instance for mutations.
 
 Cookies are required for personal operations in the app. Access cookie expiration triggers one refresh and at most one retry of the original request. The client shares an in-flight refresh across requests on the page. The X-Session-Expected header asks optional-auth handlers to return 401 if an existing session expires, so the creator does not silently become a guest. Login, registration, refresh and logout are excluded from automatic retries. Public list and watch routes support anonymous requests.

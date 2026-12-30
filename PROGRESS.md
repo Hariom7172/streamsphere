@@ -1,6 +1,6 @@
 # StreamSphere · 30 December 2026
 
-The approved [public viewing edition](https://streamsphere-watch.vercel.app/) is live. The [deployment checkpoint](DEPLOYMENT_STATUS.md) tracks this release separately from protected full-app staging.
+The [public viewer](https://streamsphere-watch.vercel.app/) now includes guest YouTube discovery, topic filters, catalog search, embedded playback and 12 originals. [Deployment checks](DEPLOYMENT_STATUS.md) cover the live feed, guest playback and separation from protected full-app staging.
 
 ## Earlier checkpoint · 29 December 2026
 

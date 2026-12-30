@@ -3,58 +3,105 @@ import { Link, Route, Routes, useLocation, useParams, useSearchParams } from "re
 import { ArrowLeft, Moon, Play, Search, Sun, X } from "lucide-react";
 import mark from "../public/mark.svg";
 import VideoGrid from "./components/VideoGrid";
+import YouTubePlayer from "./components/YouTubePlayer";
 import { Original } from "./pages/Original";
 import { originals } from "./services/catalog";
 import { contact } from "./services/pages";
 import "./index.css";
 
-const topics = ["All", ...new Set(originals.map(video => video.category))];
 const info = {
-  about: ["About StreamSphere", "Motion Lab is a free collection of short, silent visual lessons by StreamSphere. Watch how a wave moves, an orbit changes or a pattern forms. Each video includes a short text explanation."],
-  privacy: ["Privacy", "You can watch without an account. Search and filtering run in your browser. Category names and video links appear in the URL. This edition has no advertising, analytics scripts or third-party players. Vercel serves the pages and media and may process connection and request data to operate and secure the site."],
-  terms: ["Terms of use", "This collection is free to watch. You can share a link to any lesson. Contact the operator for permission to republish a video."],
+  about: ["About StreamSphere", "Browse public YouTube videos selected for India and explore Motion Lab, our collection of twelve silent visual lessons on motion, sound and geometry."],
+  privacy: ["Privacy", "StreamSphere uses YouTube API Services. Search runs in your browser. StreamSphere does not save watch history for guests. Vercel processes requests including IP address, category and video links. Loading thumbnails and the embedded player sends connection and device information to Google. YouTube may use cookies or device storage and process playback activity under its own privacy policy."],
+  terms: ["Terms of use", "You can watch for free and share links. YouTube videos belong to their respective owners. By using the YouTube features you agree to be bound by the YouTube Terms of Service. Contact the operator for permission to republish a Motion Lab video."],
   copyright: ["Copyright reporting", "To report a copyright concern, email the link to the lesson, identify the work involved and explain your connection to it. Include a reply address so the operator can follow up."],
   contact: ["Contact", "For support, feedback, accessibility, grievances or business inquiries, email the operator. Include the lesson title for playback issues. Please leave out passwords and other private information."],
 };
 
+function useFeed() {
+  const [feed, setFeed] = useState(null);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(() => controller.abort(), 30000);
+    fetch("/api/discover", { credentials: "omit", signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      }).then(data => {
+        if (!Array.isArray(data.items) || !data.items.length) throw new Error();
+        if (active) setFeed(data.items);
+      }).catch(() => { if (active) setFeed([]); }).finally(() => clearTimeout(timer));
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
+  }, [attempt]);
+  const status = !feed ? <p role="status">Loading YouTube videos…</p> : !feed.length ?
+    <p role="alert">YouTube is temporarily unavailable. <button className="link" onClick={() => {
+      setFeed(null); retry(value => value + 1);
+    }}>Retry YouTube</button></p> : null;
+  return { items: feed || [], status };
+}
+
 function Catalog() {
+  const { items, status } = useFeed();
+  const topics = ["All", ...new Set([...items, ...originals].map(video => video.category)), "Motion Lab"];
   const [params, setParams] = useSearchParams();
   const selected = params.get("category");
   const active = topics.includes(selected) ? selected : "All";
   const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(18);
   const words = query.trim().toLowerCase().split(/\s+/);
-  const videos = originals.filter(item => {
-    const text = [item.title, item.category, item.description].join(" ").toLowerCase();
-    return (active === "All" || item.category === active) && words.every(word => text.includes(word));
-  });
+  const matches = item => {
+    const text = [item.title, item.category, item.channelTitle, item.description].join(" ").toLowerCase();
+    return words.every(word => text.includes(word));
+  };
+  const videos = originals.filter(item => (active === "All" || active === "Motion Lab" || item.category === active) && matches(item));
+  const youtube = items.filter(item => (active === "All" || item.category === active) && matches(item));
   return <div className="space-y-6">
-    <header className="hero">
-      <div className="orb" aria-hidden="true"><i /><i /><i /></div>
-      <p className="eyebrow">StreamSphere Originals</p>
-      <h1>Motion Lab</h1>
-      <p className="mb-5 max-w-[65%] text-sm sm:text-base">12 silent videos about waves, orbits and patterns.</p>
-      <Link className="btn" to="/watch/original-spiral"><Play size={16} fill="currentColor" />Watch the spiral</Link>
-    </header>
     <div className="space-y-3">
       <div className="row justify-between">
-        <h2>Explore videos</h2>
+        <h1>Explore videos</h1>
         <div role="search" className="flex items-center gap-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 w-full sm:w-80">
           <Search size={18} aria-hidden="true" />
-          <input type="search" value={query} onChange={event => setQuery(event.target.value)}
-            className="py-3 w-full min-w-0" aria-label="Search videos" placeholder="Search by title or topic" />
+          <input type="search" value={query} onChange={event => { setLimit(18); setQuery(event.target.value); }}
+            className="py-3 w-full min-w-0" aria-label="Search videos" placeholder="Search this collection" />
           {query && <button aria-label="Clear search" onClick={() => setQuery("")} className="icon"><X size={16} /></button>}
         </div>
       </div>
-      <div className="row gap-2" role="group" aria-label="Browse by category">
-        {topics.map(topic => <button className={"btn rounded-full " + (topic === active ? "" : "secondary")}
+      <div className="chips" role="group" aria-label="Browse by category">
+        {topics.map(topic => <button className={"btn shrink-0 rounded-full " + (topic === active ? "" : "secondary")}
           key={topic} aria-pressed={topic === active}
-          onClick={() => setParams(topic === "All" ? {} : { category: topic })}>{topic}</button>)}
+          onClick={() => { setLimit(18); setParams(topic === "All" ? {} : { category: topic }); }}>{topic}</button>)}
       </div>
-      <p role="status" className="muted">{videos.length} {videos.length === 1 ? "video" : "videos"}</p>
+      {active !== "Motion Lab" && status}
     </div>
-    <VideoGrid videos={videos} empty="No matching videos. Try another title or topic." />
-    {!videos.length && <button className="btn" onClick={() => { setQuery(""); setParams({}); }}>Show all videos</button>}
+    {!!youtube.length && <section className="space-y-4">
+      <h2>From YouTube · India</h2>
+      <VideoGrid videos={youtube.slice(0, limit)} />
+      {youtube.length > limit && <button className="btn secondary" onClick={() => setLimit(limit + 18)}>More from YouTube</button>}
+    </section>}
+    {!!videos.length && <section className="space-y-4">
+      <div className="row justify-between">
+        <h2>Motion Lab · StreamSphere Originals</h2>
+        {videos.length === originals.length && <Link className="btn secondary" to="/watch/original-spiral"><Play size={16} />Watch the spiral</Link>}
+      </div>
+      <VideoGrid videos={videos} />
+    </section>}
+    {!videos.length && !youtube.length && <div className="space-y-4">
+      {!status && <p role="status">No matching videos. Try another title or topic.</p>}
+      <button className="btn" onClick={() => { setLimit(18); setQuery(""); setParams({}); }}>Show all videos</button>
+    </div>}
   </div>;
+}
+
+function GuestWatch() {
+  const { id } = useParams();
+  const { items, status } = useFeed();
+  const video = items.find(item => item._id === id);
+  if (video) return <YouTubePlayer video={video} />;
+  return <section className="space-y-4"><h1>Watch on YouTube</h1>
+    {status || <p>This video is no longer in the collection.</p>}
+    {/^[\w-]{11}$/.test(id) && <a className="link" href={"https://www.youtube.com/watch?v=" + id}>Open on YouTube</a>}
+  </section>;
 }
 
 function Lesson() {
@@ -71,7 +118,7 @@ export default function Viewer() {
   useEffect(() => {
     window.scrollTo(0, 0);
     const heading = document.querySelector("main h1");
-    document.title = (heading?.textContent || "Motion Lab") + " · StreamSphere";
+    document.title = (heading?.textContent || "Watch") + " · StreamSphere";
   }, [pathname]);
   return <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
     <a className="skip" href="#main-content">Skip to content</a>
@@ -84,10 +131,13 @@ export default function Viewer() {
       {pathname !== "/" && <Link to="/" className="link inline-flex gap-2 items-center mb-5"><ArrowLeft size={16} />All videos</Link>}
       <Routes>
         <Route path="/" element={<Catalog />} />
+        <Route path="/youtube/:id" element={<GuestWatch />} />
         <Route path="/watch/:id" element={<Lesson />} />
         {Object.entries(info).map(([slug, [title, body]]) => <Route key={slug} path={"/" + slug} element={
           <article className="panel space-y-5 max-w-3xl mx-auto leading-7">
             <h1>{title}</h1><p>{body}</p>
+            {slug === "privacy" && <p><a className="link" href="https://policies.google.com/privacy">Google Privacy Policy</a></p>}
+            {slug === "terms" && <p><a className="link" href="https://www.youtube.com/t/terms">YouTube Terms of Service</a></p>}
             <p>Operated by Hariom Pandey, India</p>
             <a className="link" href={"mailto:" + contact}>{contact}</a>
           </article>
@@ -99,6 +149,7 @@ export default function Viewer() {
       <nav className="row muted" aria-label="Information">
         {Object.entries(info).map(([slug,[title]]) => <Link className="link" key={slug} to={"/" + slug}>{title}</Link>)}
       </nav>
+      <p className="muted">Guest viewing · Watch history and personal features require an account in the full app.</p>
       <p className="muted">StreamSphere · Hariom Pandey · India</p>
     </footer>
   </div>;

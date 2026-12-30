@@ -1,6 +1,13 @@
 # StreamSphere deployment checkpoint
 
-## 30 December 2026 · Public viewing VERIFIED LIVE
+## 30 December 2026 · Public YouTube discovery verified live
+
+- [StreamSphere](https://streamsphere-watch.vercel.app/) now serves guest YouTube discovery and Motion Lab. Vercel deployment `streamsphere-watch-8a7yirc2a-hariom-0a53.vercel.app`. The read-only function has a dedicated YouTube API key stored as a sensitive production variable. No changes to Render, staging or the database.
+- Public GET /api/discover returned 200, 168 unique cards in 17 categories, no Set-Cookie and a subsequent CDN HIT. Extra query returned 400 and POST returned 405. Direct watch history and payment requests returned 404. No private routes are proxied.
+- Signed-out Chrome ran the viewer regression and separately played one real YouTube clip past 6.3 seconds. Results rotate. Search covers the current collection. Embedding and playback vary by video, region and device.
+- Accounts, watch history, uploads and payments remain in protected full-app staging. Full public account launch is still pending its separate production infrastructure and acceptance checks.
+
+## Earlier release · Motion Lab only
 
 - [StreamSphere Motion Lab](https://streamsphere-watch.vercel.app/) · [Example lesson](https://streamsphere-watch.vercel.app/watch/original-spiral). Vercel project `streamsphere-watch` reported READY on the production target with alias `streamsphere-watch.vercel.app`. The deployed artifact contains only the static viewer and the approved original media. No paid service or payment activation.
 - Public Chrome with no account played and sought all 12 originals, decoded every poster and verified search, categories, a nested watch reload, HTTP 206, both themes and five information pages. Widths checked at 360, 768 and 1440 pixels. Eight excluded routes returned 404. No external requests, API calls or uncaught page exceptions were observed in that test.

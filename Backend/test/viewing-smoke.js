@@ -1,4 +1,4 @@
-// Standalone public catalog. No dotenv, database, login or third-party media.
+// No dotenv, database or login. Mock YouTube frames to keep the regression deterministic.
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -19,9 +19,13 @@ if (target) {
   const config = JSON.parse(await readFile(new URL("../vercel.json", root)));
   assert.equal(config.outputDirectory, "public");
   const app = express();
+  app.get("/api/discover", (req,res) => res.json({ items: Array.from({ length: 20 }, (_, i) => ({
+    _id: String(i).padStart(11, "0"), source: "youtube", category: ["Music","Action","Entertainment","Sports","Gaming"][i % 5],
+    title: "Fixture " + i, channelTitle: "Guest channel", thumbnail: "https://i.ytimg.com/vi/sample/mqdefault.jpg",
+  })) }));
   app.use((req, res, next) => {
     for (const h of config.headers[0].headers) res.set(h.key,h.value);
-    if (config.rewrites.some(rule => rule.source === req.path)) req.url = "/index.html";
+    if (config.rewrites.some(rule => rule.source === req.path) || /^\/youtube\/[\w-]{11}$/.test(req.path)) req.url = "/index.html";
     next();
   });
   app.use(express.static(fileURLToPath(root)));
@@ -35,10 +39,15 @@ try {
   const tab = await browser.newPage({ baseURL: origin, viewport: { width: 360, height: 800 } });
   tab.setDefaultTimeout(30000);
   const problems = [];
+  await tab.route("https://www.youtube-nocookie.com/**", route => route.fulfill({ contentType: "text/html", body: "Player fixture" }));
+  if (!target) await tab.route("https://i.ytimg.com/**", route => route.fulfill({
+    contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"/>',
+  }));
   tab.on("pageerror", () => problems.push("uncaught exception"));
   tab.on("request", request => {
     const url = new URL(request.url());
-    if (url.protocol !== "data:" && (url.origin !== origin || url.pathname.startsWith("/api/"))) problems.push("unexpected network access");
+    if (url.origin === "https://i.ytimg.com" || url.origin === "https://www.youtube-nocookie.com") return;
+    if (url.protocol !== "data:" && (url.origin !== origin || (url.pathname.startsWith("/api/") && url.pathname !== "/api/discover"))) problems.push("unexpected network access");
   });
   tab.on("response", r => { if (r.status() >= 400) problems.push("HTTP " + r.status()); });
   const visit = async path => {
@@ -50,6 +59,30 @@ try {
     await tab.getByRole("heading",{level:1}).waitFor();
   };
   await visit("/");
+  const external = tab.locator('.video-card a[href^="/youtube/"]');
+  await external.nth(17).waitFor();
+  const button = name => tab.getByRole("button", { name, exact: true });
+  assert.equal(await external.count(),18);
+  for (const category of ["Music","Action","Entertainment","Sports","Gaming"]) {
+    await button(category).click();
+    await tab.getByRole("button", { name: category, exact: true, pressed: true }).waitFor();
+    assert(await external.count() > 0);
+    assert((await external.first().locator("..").innerText()).includes(category));
+  }
+  await button("All").click();
+  await button("More from YouTube").click();
+  await external.nth(18).waitFor();
+  await external.first().locator("img").evaluate(el => el.decode());
+  const watch = await external.first().getAttribute("href");
+  await external.first().click();
+  await tab.waitForURL(origin + watch);
+  await tab.locator("iframe").waitFor();
+  await visit(watch);
+  assert.equal(await tab.locator("iframe").getAttribute("src"), "https://www.youtube-nocookie.com/embed/" + watch.split("/").pop() + "?playsinline=1");
+  assert.equal(await tab.evaluate(() => localStorage.length + sessionStorage.length),0);
+  await visit("/");
+  await external.nth(17).waitFor();
+  console.log("Guest discovery, five categories, more results, direct embed route and no local history passed");
   const lessons = tab.locator('.video-card a[href^="/watch/original-"]');
   await lessons.first().waitFor();
   const links = await lessons.evaluateAll(items => items.map(item => item.getAttribute("href")));
@@ -59,7 +92,6 @@ try {
     await image.evaluate(el => el.decode());
     assert(await image.evaluate(el => el.naturalWidth >= 640));
   }
-  const button = name => tab.getByRole("button", { name, exact: true });
   for (const width of [360, 768, 1440]) {
     await tab.setViewportSize({width,height:820});
     assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -119,12 +151,12 @@ try {
     await visit("/"+path);
     assert.equal(await tab.locator('a[href^="mailto:"]').count(),1);
   }
-  for (const path of ["/api/v1/videos","/api/v1/users/current-user","/api/v1/payments/status","/login","/upload","/dashboard","/.env","/vercel.json"]) {
+  for (const path of ["/api/v1/videos","/api/v1/users/current-user","/api/v1/users/watch-history","/api/v1/payments/status","/login","/upload","/dashboard","/.env","/vercel.json","/src/services/youtube.js"]) {
     const r=await tab.request.get(path,{maxRedirects:0});
     assert.equal(r.status(),404,path + " must not be exposed");
   }
   assert.deepEqual(problems,[]);
-  console.log("Five information pages, eight excluded paths, no unexpected API or third-party requests");
+  console.log("Five information pages, ten excluded paths, no unexpected API or third-party requests");
 } finally {
   await browser?.close();
   site?.close();
