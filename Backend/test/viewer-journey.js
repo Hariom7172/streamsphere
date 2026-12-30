@@ -181,9 +181,15 @@ export async function viewerJourney(browser, origin, credentials, local) {
     await desktop.getByRole("heading", { name:"Seeds and the golden angle" }).waitFor();
   }
   if (local) {
-    await desktop.goto("/youtube/00000000000");
-    await desktop.locator('iframe[src*="enablejsapi"]').waitFor();
-    const frame = desktop.frameLocator("iframe").locator("body");
+    // Start playback from a signed-in result. Wait for the mock document on the
+    // authenticated URL, not the empty frame during initial navigation.
+    await desktop.locator("aside").getByRole("link",{name:"Home",exact:true}).click();
+    const ready = desktop.waitForEvent("framenavigated", frame =>
+      frame.url().startsWith("https://www.youtube-nocookie.com/embed/00000000000?") &&
+      new URL(frame.url()).searchParams.get("enablejsapi") === "1");
+    await desktop.locator('.video-card a[href="/youtube/00000000000"]').click();
+    const frame = (await ready).getByText("Mock player",{exact:true});
+    await frame.waitFor();
     await frame.evaluate(() => parent.postMessage(JSON.stringify({event:"onStateChange",info:2}),"*"));
     assert.deepEqual((await library(desktop)).history, ["original-spiral"]);
     const record = desktop.waitForResponse(r => r.url() === origin + "/api/library" && r.request().method() === "POST");
