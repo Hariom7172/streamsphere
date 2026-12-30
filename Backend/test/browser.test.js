@@ -224,8 +224,15 @@ test("production React app, cookie sessions and Express in Chrome", { timeout: 2
   await renewed;
   await heading("Private playlists").waitFor();
   await page.getByLabel("Playlist title").fill("Later");
+  const createdList = page.waitForResponse(response =>
+    response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/playlists");
   await button("Create playlist").press("Enter");
-  await page.getByRole("link", { name: "Later" }).waitFor();
+  // The sidebar's "Watch later" link is already visible while the POST is pending.
+  const playlistCreated = await createdList;
+  assert.equal(playlistCreated.status(), 201);
+  const playlistLink = page.getByRole("link", { name: "Later", exact: true });
+  await playlistLink.waitFor();
+  assert.equal(await playlistLink.getAttribute("href"), "/playlists/" + (await playlistCreated.json()).data._id);
 
   await go("/channel/second");
   await button("Subscribe").press("Enter");
