@@ -1,4 +1,8 @@
-# StreamSphere · 29 December 2026
+# StreamSphere · 30 December 2026
+
+The approved [public viewing edition](https://streamsphere-watch.vercel.app/) is live. The [deployment checkpoint](DEPLOYMENT_STATUS.md) tracks this release separately from protected full-app staging.
+
+## Earlier checkpoint · 29 December 2026
 
 [Protected preview checkpoint](DEPLOYMENT_STATUS.md) · Both providers deployed the same verified application revision. Public release remains blocked.
 

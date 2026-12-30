@@ -1,4 +1,10 @@
-# StreamSphere 1.0 · 29 December 2026
+# StreamSphere · 30 December 2026
+
+The public viewing test runs from Backend using `node test/viewing-smoke.js` locally or `node test/viewing-smoke.js https://streamsphere-watch.vercel.app` against the public deployment. Both passed. All 12 posters decoded, playback advanced and every video sought to four seconds. One byte-range request returned 206 and 100 bytes. Search, no-results recovery, categories, themes, direct watch reload, 360/768/1440 px layout, five information routes and eight excluded routes passed. This is desktop Chrome emulation. Local axe checks used selected WCAG 2.0 and 2.1 A/AA tags. No physical-device or sustained-load claim.
+
+The first local run exposed the host configuration file through Express static serving. Moving it outside the web root corrected the response. The initial lint run included generated assets and a mixed React entry. The output directory is now ignored and the viewer component and root mount are split. The corrected lint run, eight client tests, static build checks, 22 model assertions and 41 backend runner entries passed. The backend counts include enclosing tests.
+
+## Earlier regression baseline · 29 December 2026
 
 | Repeatable automated suite | Passed | Failed | Skipped |
 |---|---:|---:|---:|

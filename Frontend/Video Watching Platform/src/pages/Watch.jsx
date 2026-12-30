@@ -1,4 +1,4 @@
-import { Original } from "./Discovery";
+import { Original } from "./Original";
 import { ReportButton } from "./Moderation";
 import { usePlayback } from "../hooks/usePlayback";
 import { useEffect, useRef, useState } from "react";

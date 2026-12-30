@@ -1,5 +1,9 @@
 # StreamSphere · 1.0 launch work
 
+## 30 December · Public viewing release
+
+The owner approved a separate public, free viewing release. [StreamSphere Motion Lab](https://streamsphere-watch.vercel.app/) is live with 12 playable originals. Public API, accounts, uploads and checkout remain excluded. The main platform retains its staging guard. See [verified results](DEPLOYMENT_STATUS.md). Earlier private repository and release status entries below are historical.
+
 Owner Hariom Pandey. This record supersedes the earlier hold on private publication and conditional deployment. Public promotion still depends on the mandatory staging gates. No paid plan, live billing or production test data is authorized.
 
 ## Revalidated baseline

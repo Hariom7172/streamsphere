@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { readFile, readdir, writeFile } from "node:fs/promises";
+import { checkTiming } from "./catalog-timing.js";
+import { lessons } from "../src/services/lessons.js";
+
+const root = new URL("../dist-viewing/release/public/", import.meta.url);
+const entries = await readdir(root);
+assert.deepEqual(entries.sort(), ["assets", "index.html"]);
+const assets = await readdir(new URL("assets/", root));
+const files = assets.map(name => "assets/" + name);
+assert.equal(assets.filter(name => name.endsWith(".webm")).length, 12);
+assert.equal(assets.filter(name => name.endsWith(".jpg")).length, 12);
+for (const lesson of lessons) {
+  const name = lesson._id.slice("original-".length);
+  for (const extension of ["webm", "jpg"]) {
+    const path = assets.find(file => file.startsWith(name + "-") && file.endsWith("." + extension));
+    assert(path, "Missing " + name + "." + extension);
+    const bytes = await readFile(new URL("assets/" + path, root));
+    assert(bytes.equals(await readFile(new URL("../catalog/" + name + "." + extension, import.meta.url))));
+    if (extension === "webm") checkTiming(bytes, name);
+  }
+}
+const html = await readFile(new URL("index.html", root), "utf8");
+for (const [, path] of html.matchAll(/(?:href|src)="\/(assets\/[^"]+)"/g)) assert(files.includes(path));
+for (const path of files) {
+  assert(/^assets\/[\w.-]+\.(js|css|webm|jpg|svg)$/.test(path));
+  if (!/\.(?:js|css|svg)$/.test(path)) continue;
+  const content = await readFile(new URL(path, root), "utf8");
+  assert(!/\/api\/v1|STAGING_PROXY_SECRET|ACCESS_TOKEN_SECRET|REFRESH_TOKEN_SECRET|YOUTUBE_API_KEY|AIza[\w-]{35}|mongodb(?:\+srv)?:\/\/|razorpay|cloudinary|onrender\.com|BEGIN .*PRIVATE KEY|localhost:\d+|127\.0\.0\.1:\d+|\/users\/login/i.test(content + html),
+    "Unexpected server or account marker in the public bundle");
+}
+const headers = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+};
+const config = {
+  framework: null,
+  outputDirectory: "public",
+  installCommand: "",
+  buildCommand: "",
+  headers: [{ source: "/(.*)", headers: Object.entries(headers).map(([key, value]) => ({ key, value })) },
+    { source: "/assets/(.*)", headers: [{key:"Cache-Control", value:"public, max-age=31536000, immutable"}] }],
+  rewrites: [...lessons.map(item => "watch/" + item._id), "about","privacy","terms","copyright","contact"]
+    .map(path => ({ source: "/" + path, destination: "/index.html" })),
+};
+await writeFile(new URL("../vercel.json", root), JSON.stringify(config, null, 2));
+console.log("Public viewing bundle checked. Twelve original pairs, frame timing, static assets and route allowlist verified.");

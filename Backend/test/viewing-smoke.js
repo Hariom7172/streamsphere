@@ -1,0 +1,128 @@
+// Standalone public catalog. No dotenv, database, login or third-party media.
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { once } from "node:events";
+import express from "express";
+
+const target = process.argv[2];
+let site, origin;
+if (target) {
+  const url = new URL(target);
+  assert.equal(url.origin, target);
+  assert.equal(url.protocol, "https:");
+  assert(/^streamsphere-watch[-a-z0-9]*\.vercel\.app$/.test(url.hostname));
+  origin = url.origin;
+} else {
+  const root = new URL("../../Frontend/Video%20Watching%20Platform/dist-viewing/release/public/", import.meta.url);
+  const config = JSON.parse(await readFile(new URL("../vercel.json", root)));
+  assert.equal(config.outputDirectory, "public");
+  const app = express();
+  app.use((req, res, next) => {
+    for (const h of config.headers[0].headers) res.set(h.key,h.value);
+    if (config.rewrites.some(rule => rule.source === req.path)) req.url = "/index.html";
+    next();
+  });
+  app.use(express.static(fileURLToPath(root)));
+  site = app.listen(0, "127.0.0.1");
+  await once(site, "listening");
+  origin = "http://127.0.0.1:" + site.address().port;
+}
+let browser;
+try {
+  browser = await chromium.launch({ channel: "chrome", headless: true });
+  const tab = await browser.newPage({ baseURL: origin, viewport: { width: 360, height: 800 } });
+  tab.setDefaultTimeout(30000);
+  const problems = [];
+  tab.on("pageerror", () => problems.push("uncaught exception"));
+  tab.on("request", request => {
+    const url = new URL(request.url());
+    if (url.protocol !== "data:" && (url.origin !== origin || url.pathname.startsWith("/api/"))) problems.push("unexpected network access");
+  });
+  tab.on("response", r => { if (r.status() >= 400) problems.push("HTTP " + r.status()); });
+  const visit = async path => {
+    const response = await tab.goto(path, { waitUntil: "domcontentloaded" });
+    assert.equal(tab.url(),origin + path);
+    assert.equal(response.status(),200);
+    assert.match(response.headers()["content-security-policy"] || "", /frame-ancestors 'none'/);
+    assert.equal(response.headers()["x-content-type-options"], "nosniff");
+    await tab.getByRole("heading",{level:1}).waitFor();
+  };
+  await visit("/");
+  const lessons = tab.locator('.video-card a[href^="/watch/original-"]');
+  await lessons.first().waitFor();
+  const links = await lessons.evaluateAll(items => items.map(item => item.getAttribute("href")));
+  assert.equal(new Set(links).size,12);
+  for (const image of await lessons.locator("img").all()) {
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(el => el.decode());
+    assert(await image.evaluate(el => el.naturalWidth >= 640));
+  }
+  const button = name => tab.getByRole("button", { name, exact: true });
+  for (const width of [360, 768, 1440]) {
+    await tab.setViewportSize({width,height:820});
+    assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.RC_AXE === "1") {
+      const source = await readFile("node_modules/.cache/qa-tools/node_modules/axe-core/axe.min.js","utf8");
+      await tab.evaluate(source);
+      const errors = await tab.evaluate(async () => (await window.axe.run(document,{
+        runOnly:{ type:"tag", values:["wcag2a","wcag2aa","wcag21a","wcag21aa"] },
+      })).violations.map(issue => issue.id));
+      assert.deepEqual(errors, []);
+    }
+  }
+  await button("Light theme").click();
+  await button("Dark theme").click();
+  await button("Education").click();
+  await tab.waitForURL(url => url.searchParams.get("category") === "Education");
+  const search = tab.getByRole("searchbox");
+  await search.fill("pendulum");
+  await tab.getByRole("heading",{ name:"A pendulum clock" }).waitFor();
+  assert.equal(await lessons.count(), 1);
+  await search.fill("nonmatchingquery");
+  await button("Show all videos").click();
+  await tab.waitForURL(origin + "/");
+  assert.equal(await lessons.count(), 12);
+  console.log("Guest catalog, thumbnails, widths, search, reset, themes and category filtering passed");
+  let count = 0;
+  for (const path of links) {
+    if (count === 6) await tab.setViewportSize({width:360,height:800});
+    await visit(path);
+    if (count === 0) await tab.reload();
+    const video = tab.locator("video");
+    await video.evaluate(async el => { el.muted=true; await el.play(); });
+    await tab.waitForFunction(() => document.querySelector("video")?.currentTime >= 0.35);
+    const metrics = await video.evaluate(el => {
+      el.pause();
+      el.currentTime=4;
+      return [el.videoWidth,el.duration,el.error?.code];
+    });
+    assert(metrics[0] === 960 && metrics[1] > 9 && !metrics[2]);
+    await tab.waitForFunction(() => {
+      const v = document.querySelector("video");
+      return v && !v.seeking && Math.abs(v.currentTime-4)<0.3 && !v.error;
+    });
+    if (count === 0) {
+      const url = await video.evaluate(el => el.currentSrc);
+      const range = await tab.request.get(url, { headers: {Range:"bytes=10-109"} });
+      assert.equal(range.status(),206);
+      assert.equal((await range.body()).length,100);
+    }
+    count++;
+  }
+  console.log(count,"public clips played and sought, including a direct reload and byte range");
+  for (const path of ["about","privacy","terms","contact","copyright"]) {
+    await visit("/"+path);
+    assert.equal(await tab.locator('a[href^="mailto:"]').count(),1);
+  }
+  for (const path of ["/api/v1/videos","/api/v1/users/current-user","/api/v1/payments/status","/login","/upload","/dashboard","/.env","/vercel.json"]) {
+    const r=await tab.request.get(path,{maxRedirects:0});
+    assert.equal(r.status(),404,path + " must not be exposed");
+  }
+  assert.deepEqual(problems,[]);
+  console.log("Five information pages, eight excluded paths, no unexpected API or third-party requests");
+} finally {
+  await browser?.close();
+  site?.close();
+}

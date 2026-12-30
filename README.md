@@ -1,5 +1,9 @@
 # StreamSphere
 
+**[Watch StreamSphere Motion Lab](https://streamsphere-watch.vercel.app/)** · Twelve silent original lessons with search, categories and shareable watch pages. No login required. [Try the spiral lesson](https://streamsphere-watch.vercel.app/watch/original-spiral).
+
+The public site is a static React build. The full application with accounts, creator tools and provider APIs stays in protected staging. See [current deployment status](DEPLOYMENT_STATUS.md) and [the viewing build runbook](DEPLOYMENT.md).
+
 **1.0 release candidate** · [Verification](TESTING.md) · [Deployment status](LIVE_DEPLOYMENT_REPORT.md) · [API contract](API.md)
 
 For local YouTube verification, set `YOUTUBE_API_KEY` only in the ignored Backend/.env and restrict it to YouTube Data API v3 and the server's outbound IPv4. Run `npm run test:youtube` from Backend. After building the frontend, run `npm run preview:youtube` for a disposable local app using real metadata. The first page mixes Music, Action, Entertainment, Sports, Gaming and other popular India results. Available definitions vary. A valid key alone cannot guarantee playback. Test the official player separately.

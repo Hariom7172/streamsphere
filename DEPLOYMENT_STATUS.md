@@ -1,6 +1,13 @@
 # StreamSphere deployment checkpoint
 
-29 December 2026 · Protected staging online. Public launch blocked.
+## 30 December 2026 · Public viewing VERIFIED LIVE
+
+- [StreamSphere Motion Lab](https://streamsphere-watch.vercel.app/) · [Example lesson](https://streamsphere-watch.vercel.app/watch/original-spiral). Vercel project `streamsphere-watch` reported READY on the production target with alias `streamsphere-watch.vercel.app`. The deployed artifact contains only the static viewer and the approved original media. No paid service or payment activation.
+- Public Chrome with no account played and sought all 12 originals, decoded every poster and verified search, categories, a nested watch reload, HTTP 206, both themes and five information pages. Widths checked at 360, 768 and 1440 pixels. Eight excluded routes returned 404. No external requests, API calls or uncaught page exceptions were observed in that test.
+- [Full application preview](https://streamsphere-sc1bpki8m-hariom-0a53.vercel.app/) still requires Vercel authentication. The original production alias still returns 403. [Render staging health](https://streamsphere-staging.onrender.com/healthz) initially returned 502, then 200 ready. Direct staging API access returned 403. The public viewing project has no dependency on Render.
+- [Source code](https://github.com/Hariom7172/streamsphere) is public by owner approval. Accounts, uploads, YouTube discovery, creator features and checkout are excluded from this public deployment. Full-platform public launch still requires separate infrastructure and the remaining acceptance checks. The new server configuration guards are tested in source, not rolled out to staging in this static release.
+
+## Earlier status · 29 December 2026
 
 ## Registration cover update
 

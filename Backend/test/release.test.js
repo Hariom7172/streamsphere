@@ -26,12 +26,21 @@ function upload(tags) {
 }
 
 test("startup validation rejects insecure configuration and returns names only", () => {
-  const env = { NODE_ENV: "production", DB_NAME: "disposable", CORS_ORIGIN: "https://example.test",
+  const env = { NODE_ENV: "production", APP_ENV: "production", DB_NAME: "disposable",
+    CLOUDINARY_AUTHENTICATED_MEDIA: "true", STREAMSPHERE_MEDIA_FOLDER: "disposable", CORS_ORIGIN: "https://example.test",
     MONGODB_URI: "mongodb://localhost", ACCESS_TOKEN_SECRET: randomUUID(), REFRESH_TOKEN_SECRET: randomUUID(),
     ACCESS_TOKEN_EXPIRES_IN: "15m", REFRESH_TOKEN_EXPIRES_IN: "1d", CLOUDINARY_CLOUD_NAME: "mock",
     CLOUDINARY_API_KEY: randomUUID(), CLOUDINARY_API_SECRET: randomUUID() };
   assert.deepEqual(validateConfig(env), []);
   const staging = { ...env, APP_ENV: "staging", DB_NAME: "streamsphere_staging" };
+  for (const mode of [undefined, "development", "stagng"]) {
+    assert.deepEqual(validateConfig({ ...staging, APP_ENV: mode }), ["APP_ENV"]);
+  }
+  assert.deepEqual(validateConfig({ ...staging, NODE_ENV: "development" }), ["NODE_ENV"]);
+  assert.deepEqual(validateConfig({ ...env, DB_NAME: "streamsphere_staging",
+    STAGING_PROXY_SECRET: randomUUID(), STREAMSPHERE_MEDIA_FOLDER: "streamsphere_dev",
+    CLOUDINARY_AUTHENTICATED_MEDIA: "false" }).sort(),
+    ["CLOUDINARY_AUTHENTICATED_MEDIA", "DB_NAME", "STAGING_PROXY_SECRET", "STREAMSPHERE_MEDIA_FOLDER"]);
   assert.deepEqual(validateConfig(staging), ["STAGING_PROXY_SECRET"]);
   assert.deepEqual(validateConfig({ ...staging, STAGING_PROXY_SECRET: randomUUID() }), []);
   for (const [name, value] of Object.entries({ DB_NAME: "", CORS_ORIGIN: "http://example.test", TRUST_PROXY_HOPS: "all",

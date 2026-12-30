@@ -25,6 +25,18 @@ export function validateConfig(env) {
     } catch { errors.add(key); }
   }
   if (env.STREAMSPHERE_MEDIA_FOLDER && !/^[a-zA-Z0-9_-]{1,80}$/.test(env.STREAMSPHERE_MEDIA_FOLDER)) errors.add("STREAMSPHERE_MEDIA_FOLDER");
+  // Reject mismatched modes before connecting. The staging guard and
+  // secure cookie settings both depend on the deployment environment.
+  if (env.NODE_ENV === "production" && !["staging", "production"].includes(env.APP_ENV)) errors.add("APP_ENV");
+  if (["staging", "production"].includes(env.APP_ENV) && env.NODE_ENV !== "production") errors.add("NODE_ENV");
+  if (env.APP_ENV === "production") {
+    if (env.STAGING_PROXY_SECRET) errors.add("STAGING_PROXY_SECRET");
+    if (["streamsphere_dev", "streamsphere_staging"].includes(env.DB_NAME)) errors.add("DB_NAME");
+    if (!env.STREAMSPHERE_MEDIA_FOLDER || ["streamsphere_dev", "streamsphere_staging"].includes(env.STREAMSPHERE_MEDIA_FOLDER)) {
+      errors.add("STREAMSPHERE_MEDIA_FOLDER");
+    }
+    if (env.CLOUDINARY_AUTHENTICATED_MEDIA !== "true") errors.add("CLOUDINARY_AUTHENTICATED_MEDIA");
+  }
   if (env.APP_ENV === "staging" && env.NODE_ENV === "production") {
     if (env.DB_NAME !== "streamsphere_staging") errors.add("DB_NAME");
     if (!/^[a-zA-Z0-9_-]{32,128}$/.test(env.STAGING_PROXY_SECRET || "")) errors.add("STAGING_PROXY_SECRET");

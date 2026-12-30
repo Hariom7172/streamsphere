@@ -1,6 +1,6 @@
 # Production readiness
 
-Local candidate READY WITH CONDITIONS. External staging and public rollout BLOCKED. See [the release report](FINAL_RELEASE_REPORT.md) for the exact evidence.
+[Public viewing](https://streamsphere-watch.vercel.app/) is live in a separate static deployment. The gates below concern public access to the full platform. See [the release report](FINAL_RELEASE_REPORT.md) for the exact evidence.
 
 ## Local safeguards
 - [x] Separate environment templates, startup validation and ignore rules

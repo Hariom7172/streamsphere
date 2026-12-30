@@ -1,5 +1,16 @@
 # StreamSphere deployment and recovery
 
+## Public viewing site · 30 December 2026
+
+[Motion Lab](https://streamsphere-watch.vercel.app) runs in the separate Vercel Hobby project `streamsphere-watch`. It has no Git integration, API routes, server credentials, database or payment provider. Do not remove the production deny rule on the original `streamsphere` project. Its preview routes and server headers are separate.
+
+1. In `Frontend/Video Watching Platform` run `npm run lint`, `npm test` and `npm run build:viewing`. This builds a separate entry point, checks all original media and writes an explicit route list. Only `dist-viewing/release/public` is served. The adjacent vercel.json stays outside the web root.
+2. In Backend run `node test/viewing-smoke.js` with Chrome installed. Use `RC_AXE=1` only with the optional local axe-core installation described in TESTING.md. No service credentials are needed.
+3. For an approved update, verify the Vercel owner, project and free plan. Copy only the checked release folder contents (public and vercel.json) to an empty deployment directory outside the repository. Deploy that directory to `streamsphere-watch` with the authenticated Vercel CLI. Do not deploy the full app directory or supply environment files.
+4. In Backend run `node test/viewing-smoke.js https://streamsphere-watch.vercel.app`. Check the deployment's bandwidth and errors in the Vercel dashboard. Avoid paid upgrades. If a new release fails, roll the viewing project back to its previous verified deployment or republish the last checked static package. For an unsafe first release, pause that viewing project.
+
+The separate full server requires an explicit APP_ENV of staging or production when NODE_ENV is production. Production rejects the staging proxy secret, known non-production database and media names and a missing authenticated-media flag. Validate actual resource isolation separately. Passing these string checks alone does not authorize a database connection.
+
 ## Staging runbook · 29 December 2026
 
 Start with the reviewed commit on private main. Do not import unrelated repositories, turn on auto-promotion or select a paid plan. Record actual results in [the hosting report](LIVE_DEPLOYMENT_REPORT.md). After building the client, run `npm run preview:local` from Backend for offline provider mocks. `npm run preview:youtube` opts into real discovery and reads only YOUTUBE_API_KEY from the local Backend/.env. Both use disposable data and local media. Use `npm run test:youtube` for a separate live metadata check. Never expose that loopback demo through a public tunnel.

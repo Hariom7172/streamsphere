@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:viewing": "vite build --config vite.viewing.js && node test/check-viewing.js",
     "test": "node --test test/api.test.js",
     "lint": "eslint .",
     "preview": "vite preview"

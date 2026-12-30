@@ -1,5 +1,7 @@
 # StreamSphere 1.0 · Release environments
 
+30 December 2026 · [Public viewing edition](https://streamsphere-watch.vercel.app/) **VERIFIED LIVE**. Anonymous Chrome played and sought 12 of 12 originals. [Current evidence](DEPLOYMENT_STATUS.md). The acceptance matrix below applies to the separate full platform.
+
 29 December 2026 · Hosted staging **READY WITH CONDITIONS** · Public promotion **BLOCKED**
 
 - Private repository [Hariom7172/streamsphere](https://github.com/Hariom7172/streamsphere), branch main. Initial application commit [a790f42d305a8cd7a8d8814e9482bb5b2cbd7309](https://github.com/Hariom7172/streamsphere/commit/a790f42d305a8cd7a8d8814e9482bb5b2cbd7309). [Actions run 52454297110](https://github.com/Hariom7172/streamsphere/actions/runs/52454297110) passed all steps. [Release log](LAUNCH_PROGRESS.md).

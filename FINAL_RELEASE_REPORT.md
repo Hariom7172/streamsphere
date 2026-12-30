@@ -1,4 +1,8 @@
-# StreamSphere 1.0 · 29 December 2026
+# StreamSphere · 30 December 2026
+
+**[Public viewing edition](https://streamsphere-watch.vercel.app/) VERIFIED LIVE.** The owner approved a dedicated free static site for 12 originals. [Deployment status](DEPLOYMENT_STATUS.md) records the tested scope. The full platform remains protected.
+
+## Earlier full-platform assessment · 29 December 2026
 
 **Local candidate READY WITH CONDITIONS. Public launch BLOCKED.** See [deployment evidence](LIVE_DEPLOYMENT_REPORT.md), [release log](LAUNCH_PROGRESS.md), [testing](TESTING.md) and [operations](DEPLOYMENT.md). This section supersedes the previous snapshot below.
 

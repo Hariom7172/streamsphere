@@ -34,5 +34,9 @@ jobs:
         working-directory: Frontend/Video Watching Platform
       - run: node test/check-dist.js
         working-directory: Frontend/Video Watching Platform
+      - run: npm run build:viewing
+        working-directory: Frontend/Video Watching Platform
+      - run: node test/viewing-smoke.js
+        working-directory: Backend
       - run: npm run test:browser
         working-directory: Backend

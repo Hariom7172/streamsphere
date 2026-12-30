@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useResource } from "../hooks/useResource";
-import { originals } from "../services/catalog";
 import { Feedback } from "../components/common/Feedback";
 import VideoGrid from "../components/VideoGrid";
 
@@ -32,22 +31,6 @@ export function ExternalShelf({ category, query }) {
       {feed.data?.next && <button className="btn secondary" onClick={() => paginate([...tokens,feed.data.next])}>More from YouTube</button>}
     </div>
   </section>;
-}
-
-export function Original({ id }) {
-  const item = originals.find(entry => entry._id === id);
-  const [error, failed] = useState(false);
-  if (!item) return <p role="alert">This lesson is unavailable.</p>;
-  return <article className="space-y-5 mx-auto max-w-5xl">
-    <p className="eyebrow">StreamSphere Originals · Motion Lab</p>
-    <h1>{item.title}</h1>
-    <video className="aspect-video w-full rounded-xl bg-black" controls playsInline preload="auto"
-      aria-label={item.title} aria-describedby="lesson-note" src={item.videoFile} poster={item.thumbnail} onError={() => failed(true)} />
-    {error && <p className="problem" role="alert">Video unavailable. <button className="link" onClick={() => location.reload()}>Reload</button></p>}
-    <p id="lesson-note">{item.description} <span className="muted">Silent visual demonstration.</span></p>
-    <h2>More from Motion Lab</h2>
-    <VideoGrid videos={originals.filter(row => row !== item).slice(0,4)} />
-  </article>;
 }
 
 export function YouTubeWatch() {
