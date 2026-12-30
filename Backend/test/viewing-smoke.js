@@ -83,6 +83,9 @@ try {
   await search.fill("nonmatchingquery");
   await button("Show all videos").click();
   await tab.waitForURL(origin + "/");
+  // Router history can update before React commits the unfiltered grid.
+  await tab.getByRole("button", { name: "All", exact: true, pressed: true }).waitFor();
+  await lessons.nth(11).waitFor();
   assert.equal(await lessons.count(), 12);
   console.log("Guest catalog, thumbnails, widths, search, reset, themes and category filtering passed");
   let count = 0;
