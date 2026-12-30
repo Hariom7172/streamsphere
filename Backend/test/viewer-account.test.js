@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import { libraryHandler } from "../viewer/library.js";
 import { memoryStore } from "./viewer-store.js";
 
@@ -10,13 +11,13 @@ function fixture() {
   const handler = libraryHandler(memoryStore(), origin, () => time);
   return {
     expire() { time += 8 * 86400000; },
-    async call(body, cookie = "", extra = {}) {
+    async call(body, cookie = "", extra = {}, url = "/api/library") {
       const headers = { origin, cookie, "content-type": "application/json", "x-streamsphere": "1", ...extra };
       const res = {
         setHeader(name, val) { this[name] = val; },
         end(value) { this.body = JSON.parse(value); },
       };
-      await handler({ method: body ? "POST" : "GET", headers, url: "/api/library", body }, res);
+      await handler({ method: body ? "POST" : "GET", headers, url, body }, res);
       assert.equal(res["Cache-Control"], "private, no-store");
       return { status: res.statusCode, body: res.body, cookie: res["Set-Cookie"] };
     },
@@ -30,6 +31,52 @@ test("viewer writes need the correct origin, request header and private session"
   assert.equal((await call({ action: "register" }, "", { origin: "https://other.example" })).status, 403);
   assert.equal((await call(null, "", { "x-streamsphere": "" })).status, 403);
   assert.equal((await call({ action: "register", username: "test", password: "short" })).status, 400);
+});
+
+test("a signup cover stays private and only its owner can change or publish it", async () => {
+  const { call } = fixture();
+  const sharp = createRequire(new URL("../viewer/package.json", import.meta.url))("sharp");
+  const jpeg = await sharp({create:{width:1600,height:400,channels:3,background:"#7373ee"}})
+    .withMetadata().jpeg().toBuffer();
+  const coverImage = "data:image/jpeg;base64," + jpeg.toString("base64");
+  const credentials = { username: "creator", password: randomUUID() };
+  const query = () => call(null, "", {}, "/api/library?channel=creator");
+  const create = { ...credentials, action:"register", channelName:"Studio", coverImage, published:true };
+  assert.equal((await call(create)).status, 201);
+  assert.equal((await query()).status, 404);
+  const { body, cookie } = await call({ ...credentials, action:"login" });
+  const channel = body.user.channel;
+  assert.equal(channel.published,false);
+  assert.match(channel.coverImage,/^data:image\/webp;base64,/);
+  const metadata = await sharp(Buffer.from(channel.coverImage.split(",")[1],"base64")).metadata();
+  assert.equal(metadata.width,metadata.height * 4);
+  assert.equal(metadata.exif,undefined);
+  const publish = { action:"channel", account:"creator", channelName:"Studio", version:channel.version, published:true };
+  assert.equal((await call(publish)).status,401);
+  assert.equal((await call({...publish,account:"another"},cookie)).status,409);
+  assert.equal((await call({...publish,coverImage:"data:image/jpeg;base64,/9j/YQ=="},cookie)).status,400);
+  assert.equal((await query()).status,404);
+  const saved = await call(publish,cookie);
+  assert.equal(saved.status,200);
+  assert.deepEqual((await query()).body,{username:"creator",name:"Studio",coverImage:channel.coverImage});
+  assert.equal((await call(publish,cookie)).status,409);
+  const clear = await call({...publish,version:saved.body.user.channel.version,published:false,coverImage:null},cookie);
+  assert.equal(clear.body.user.channel.coverImage,"");
+  assert.equal((await query()).status,404);
+});
+
+test("failed image checks leave no account and an existing viewer can create a channel", async () => {
+  const { call } = fixture();
+  const credentials = { username:"member",password:randomUUID() };
+  const create = { action:"register", ...credentials };
+  assert.equal((await call({ ...create, coverImage:"data:image/svg+xml;base64,PHN2Zy8+" })).status,400);
+  assert.equal((await call({ ...create, coverImage:"x".repeat(920000) })).status,413);
+  assert.equal((await call(create)).status,201);
+  const { cookie } = await call({ ...credentials, action:"login" });
+  await call({ action:"save",account:"member",id:"original-wave" },cookie);
+  const edit = await call({ action:"channel",account:"member",channelName:"My channel" },cookie);
+  assert.equal(edit.body.user.channel.name,"My channel");
+  assert.deepEqual(edit.body.later,["original-wave"]);
 });
 
 test("registration is atomic, sessions expire and one logout does not end a second device", async () => {

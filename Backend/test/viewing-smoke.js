@@ -29,14 +29,15 @@ if (target) {
   })) }));
   app.use((req, res, next) => {
     for (const h of config.headers[0].headers) res.set(h.key,h.value);
-    if (config.rewrites.some(rule => rule.source === req.path) || /^\/youtube\/[\w-]{11}$/.test(req.path)) req.url = "/index.html";
+    if (config.rewrites.some(rule => rule.source === req.path) || /^\/youtube\/[\w-]{11}$/.test(req.path) ||
+      /^\/channel\/[a-z0-9][a-z0-9_.-]{2,31}$/.test(req.path)) req.url = "/index.html";
     next();
   });
   app.use(express.static(fileURLToPath(root)));
   site = app.listen(0, "127.0.0.1");
   await once(site, "listening");
   origin = "http://127.0.0.1:" + site.address().port;
-  app.all("/api/library", express.json(), libraryHandler(memoryStore(), origin));
+  app.all("/api/library", express.json({ limit: "1mb" }), libraryHandler(memoryStore(), origin));
 }
 let browser;
 try {
@@ -167,12 +168,12 @@ try {
     await visit("/"+path);
     assert.equal(await tab.locator('a[href^="mailto:"]').count(),1);
   }
-  for (const path of ["/api/v1/videos","/api/v1/users/current-user","/api/v1/users/watch-history","/api/v1/payments/status","/library.js","/upload","/dashboard","/.env","/vercel.json","/src/services/youtube.js"]) {
+  for (const path of ["/api/v1/videos","/api/v1/users/current-user","/api/v1/users/watch-history","/api/v1/payments/status","/library.js","/channel.js","/upload","/dashboard","/.env","/vercel.json","/src/services/youtube.js"]) {
     const r=await tab.request.get(path,{maxRedirects:0});
     assert.equal(r.status(),404,path + " must not be exposed");
   }
   assert.deepEqual(problems,[]);
-  console.log("Five information pages, ten excluded paths, no unexpected API or third-party requests");
+  console.log("Five information pages, eleven excluded paths, no unexpected API or third-party requests");
   if (!target || process.env.VIEWER_NEW_TEST_ACCOUNT === "1") {
     await viewerJourney(browser, origin, { username: "qa" + randomUUID().slice(0, 12), password: randomUUID() }, !target);
   }

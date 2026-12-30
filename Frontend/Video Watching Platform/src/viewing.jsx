@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Bookmark, Clock, Home, Info, LogIn, Mail, Menu, Moon, Play, Search, Sun, UserPlus, X } from "lucide-react";
+import { ArrowLeft, Bookmark, CircleUserRound, Clock, Home, Info, LogIn, Mail, Menu, Moon, Play, Search, Sun, UserPlus, X } from "lucide-react";
 import mark from "../public/mark.svg";
 import VideoGrid from "./components/VideoGrid";
 import YouTubePlayer from "./components/YouTubePlayer";
 import Sidebar from "./components/common/Sidebar";
 import { SaveVideo, ViewerAccount } from "./components/ViewerAccount";
+import { ViewerChannel } from "./components/ViewerChannel";
 import { useAuth } from "./context/useAuth";
 import { Original } from "./pages/Original";
 import { originals } from "./services/catalog";
@@ -167,7 +168,8 @@ export default function Viewer() {
   const close = useCallback(() => setDrawer(false), []);
   const sections = [
     ["Browse", ["/", Home, "Home"], ["/motion-lab", Play, "Motion Lab"]],
-    ...(user ? [["Library", ["/watch-later", Bookmark, "Watch Later"], ["/history", Clock, "Watch History"]]]
+    ...(user ? [["Creator", ["/channel", CircleUserRound, "My Channel"]],
+      ["Library", ["/watch-later", Bookmark, "Watch Later"], ["/history", Clock, "Watch History"]]]
       : [["Account", ["/login", LogIn, "Login"], ["/register", UserPlus, "Register"]]]),
     ["Information", ["/about", Info, "About"], ["/contact", Mail, "Contact"]],
   ];
@@ -191,7 +193,9 @@ export default function Viewer() {
       <button className="icon secondary" aria-label={light ? "Dark theme" : "Light theme"}
         onClick={() => setLight(!light)}>{light ? <Moon size={19} /> : <Sun size={19} />}</button>
       {user ? <>
-        <span className="viewer-name truncate max-w-36">@{user.username}</span>
+        <Link className="viewer-profile" to="/channel" aria-label="Open my channel" title="My Channel">
+          <CircleUserRound size={22} /><span className="viewer-name truncate max-w-36">@{user.username}</span>
+        </Link>
         <button className="btn secondary" onClick={async () => {
           if (await update("logout")) navigate("/", { replace: true });
         }}>Logout</button>
@@ -212,6 +216,8 @@ export default function Viewer() {
         <Route path="/motion-lab" element={<Catalog motion />} />
         <Route path="/register" element={<ViewerAccount register key="register" />} />
         <Route path="/login" element={<ViewerAccount key="login" />} />
+        <Route path="/channel" element={<ViewerChannel />} />
+        <Route path="/channel/:username" element={<ViewerChannel />} />
         <Route path="/history" element={<Library />} />
         <Route path="/watch-later" element={<Library saved />} />
         <Route path="/youtube/:id" element={<GuestWatch />} />
@@ -219,6 +225,7 @@ export default function Viewer() {
         {Object.entries(info).map(([slug, [title, body]]) => <Route key={slug} path={"/" + slug} element={
           <article className="panel space-y-5 max-w-3xl mx-auto leading-7">
             <h1>{title}</h1><p>{body}</p>
+            {slug === "privacy" && <p>Optional channel covers are cropped and re-encoded without original file metadata. We store your channel privately with your account. Publishing makes the cover, channel name and username visible to visitors. You can change visibility or remove the image in My Channel. Previously downloaded copies may remain with visitors.</p>}
             {slug === "privacy" && <p><a className="link" href="https://policies.google.com/privacy">Google Privacy Policy</a></p>}
             {slug === "terms" && <p><a className="link" href="https://www.youtube.com/t/terms">YouTube Terms of Service</a></p>}
             <p>Operated by Hariom Pandey, India</p>

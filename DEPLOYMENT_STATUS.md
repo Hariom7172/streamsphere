@@ -1,5 +1,13 @@
 # StreamSphere deployment checkpoint
 
+## Channel covers · 30 December 2026
+
+- Vercel promoted `streamsphere-watch-8usscxdu6-hariom-0a53.vercel.app` with [Register](https://streamsphere-watch.vercel.app/register), [My Channel](https://streamsphere-watch.vercel.app/channel) and optional public profiles at `/channel/<username>`. The private store and canonical site origin are unchanged. Existing viewer accounts can use My Channel without registering again.
+- The first release returned 409 on login or a library write after a cover was stored. Do not roll back to that build. Requesting the original representation on Blob reads kept conditional writes enabled and signup with a cover followed by login passed on the protected replacement candidate.
+- Local verification passed both builds, lint, bundle checks, 8 frontend tests, 5 viewer API tests and the browser regression on desktop and Pixel 7 emulation. Local tests verified publishing and unpublishing, signed-out visibility, removal and cross-device editing. No physical handset tested.
+- Final public checks passed cover signup, mobile login and reload, guest denial for private profiles, desktop replacement and reload, Watch Later, playback history, logout and guest redirects. The feed returned 167 results in 17 topics. All 12 originals played and supported seeking. Guest writes returned 401 and foreign writes returned 403. Four synthetic private accounts were used across diagnosis and verification. No test profile was published on the live site.
+- The previous viewer account release below is the rollback target. Preserve the private account store. Video uploads and payments remain separate in protected staging.
+
 ## Viewer accounts · verified on the public site
 
 - The viewer now has desktop navigation, a mobile drawer, Login and Register. Signed-in users get Watch Later and Watch History. The free private storage project is isolated from full-app staging. The original release remains available for rollback.

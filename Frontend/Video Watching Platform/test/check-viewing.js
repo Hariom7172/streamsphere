@@ -44,7 +44,7 @@ const config = {
   headers: [{ source: "/(.*)", headers: Object.entries(headers).map(([key, value]) => ({ key, value })) },
     { source: "/assets/(.*)", headers: [{key:"Cache-Control", value:"public, max-age=31536000, immutable"}] }],
   rewrites: [...lessons.map(item => "watch/" + item._id), "youtube/:id([A-Za-z0-9_-]{11})", "about","privacy","terms","copyright","contact",
-    "motion-lab", "login", "register", "history", "watch-later"]
+    "motion-lab", "login", "register", "history", "watch-later", "channel", "channel/:username([a-z0-9][a-z0-9_.-]{2,31})"]
     .map(path => ({ source: "/" + path, destination: "/index.html" })),
 };
 await writeFile(new URL("../vercel.json", root), JSON.stringify(config, null, 2));
@@ -55,7 +55,7 @@ for (const path of ["api/discover.js", "src/services/youtube.js", "src/utils/fie
   await mkdir(new URL("./", output), { recursive: true });
   await copyFile(new URL(path, backend), output);
 }
-for (const path of ["package.json", "package-lock.json", "api/library.js", "library.js"]) {
+for (const path of ["package.json", "package-lock.json", "api/library.js", "library.js", "channel.js"]) {
   await copyFile(new URL("viewer/" + path, backend), new URL("../" + path, root));
 }
 console.log("Public viewing bundle checked. Twelve original pairs, frame timing, static assets and route allowlist verified.");

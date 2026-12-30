@@ -21,11 +21,13 @@ export default function ViewerAuthProvider({ children }) {
       const result = await response.json();
       if (current !== epoch.current) throw new Error("Session changed. Try again.");
       if (!response.ok) {
-        if ([401,409].includes(response.status) && data?.account) setProfile(guest);
+        if (data?.account && (response.status === 401 || result.error?.startsWith("Your account changed"))) setProfile(guest);
         throw new Error(result.error || "Please try again.");
       }
       if (result.registered) return;
-      setProfile(result);
+      // List mutations omit the banner so each play event returns a small response.
+      setProfile(previous => data?.account && data.action !== "channel" &&
+        previous?.user?.username === result.user?.username ? { ...result, user: previous.user } : result);
       if (data) channel.current?.postMessage("update");
     };
     const pending = queue.current.then(run);

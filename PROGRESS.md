@@ -1,5 +1,7 @@
 # StreamSphere · 30 December 2026
 
+Registration accepts a channel name and an optional cover with crop preview. Existing viewer accounts can create a profile under My Channel. Profiles start private. Owners can replace or remove a cover, share a public link and unpublish. Local tests cover unsafe file rejection, stale edits, restricted access, visibility and mobile layout.
+
 The [public viewer](https://streamsphere-watch.vercel.app/) includes guest discovery, filters, catalog search, embedded playback and 12 originals. The new viewer account flow restores desktop and mobile navigation and adds private Watch Later and Watch History. [Deployment checks](DEPLOYMENT_STATUS.md) record hosted status separately from protected creator staging.
 
 ## Earlier checkpoint · 29 December 2026

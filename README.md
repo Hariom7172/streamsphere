@@ -1,5 +1,7 @@
 # StreamSphere
 
+Add an optional channel name and cover during [registration](https://streamsphere-watch.vercel.app/register), or open [My Channel](https://streamsphere-watch.vercel.app/channel) after login. Preview the crop before saving. To share, choose **Edit channel → Make my channel public → Save channel → Copy link**. Your watch history and saved videos stay private.
+
 **[Watch StreamSphere](https://streamsphere-watch.vercel.app/)** · Browse YouTube videos by topic and watch twelve silent Motion Lab lessons without signing in. [Try the spiral lesson](https://streamsphere-watch.vercel.app/watch/original-spiral).
 
 The public React viewer uses a read-only YouTube feed and an isolated viewer account service. [Register](https://streamsphere-watch.vercel.app/register) with a username and password, then [log in](https://streamsphere-watch.vercel.app/login) to use Watch Later and Watch History across devices. Guest viewing is still free. The full creator application stays in protected staging. Viewer accounts and creator staging accounts are independent. See [deployment status](DEPLOYMENT_STATUS.md) and [the viewing build runbook](DEPLOYMENT.md).

@@ -4,7 +4,10 @@ import { libraryHandler } from "../library.js";
 // Never serve these documents via the public CDN. A stale read could revive a logged-out session.
 const store = {
   async read(key) {
-    const result = await get(key, { access: "private", useCache: false });
+    // Conditional writes need the stored object's ETag, including for large, compressible banners.
+    const result = await get(key, {
+      access: "private", useCache: false, headers: { "Accept-Encoding": "identity" },
+    });
     if (!result) return null;
     if (result.statusCode !== 200 || !result.blob.etag) throw new Error("Storage read failed");
     return { value: await new Response(result.stream).json(), version: result.blob.etag };

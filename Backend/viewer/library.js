@@ -9,6 +9,11 @@ const ttl = 7 * 86400;
 const guest = { user: null, history: [], later: [] };
 const usernamePattern = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
 const videoPattern = /^(?:yt:[\w-]{11}|original-[a-z]{2,30})$/;
+const maxCoverBody = 910000;
+const member = (value, includeChannel = true) => ({
+  user: { username: value.username, ...(includeChannel && value.channel ? { channel: value.channel } : {}) },
+  history: value.history, later: value.later,
+});
 const passwordHash = (password, salt) => derive(password, salt, 64, {
   N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024,
 });
@@ -47,23 +52,35 @@ export function libraryHandler(store, origin, now = Date.now) {
       return req.method === "GET" ? send(200, guest) : send(401, "Please log in again.");
     };
     try {
-      if (req.url !== "/api/library") return send(400, "Unexpected parameters.");
+      const channelQuery = req.method === "GET" && /^\/api\/library\?channel=([a-z0-9][a-z0-9_.-]{2,31})$/.exec(req.url);
+      if (req.url !== "/api/library" && !channelQuery) return send(400, "Unexpected parameters.");
       if (!["POST","GET"].includes(req.method)) return send(405, "Unsupported method.");
       const headers = req.headers;
       if (headers["x-streamsphere"] !== "1" || (headers.origin && headers.origin !== origin) ||
           (headers["sec-fetch-site"] && headers["sec-fetch-site"] !== "same-origin")) {
         return send(403, "Use the StreamSphere website.");
       }
+      const client = headers["x-vercel-forwarded-for"] || req.socket?.remoteAddress || "unknown";
+      if (channelQuery) {
+        if (limited("public:" + client, 60)) return send(429, "Please wait a minute.");
+        const username = channelQuery[1];
+        const row = await store.read("viewers/" + hash(username) + ".json");
+        const channel = row?.value.channel;
+        if (!channel?.published || row.value.channelBlocked) return send(404, "Channel unavailable.");
+        // Strict public projection. Never expose any account, session or library fields.
+        return send(200, { username, name: channel.name, coverImage: channel.coverImage });
+      }
       let data = {};
       if (req.method === "POST") {
         if (headers.origin !== origin || headers["content-type"]?.split(";")[0] !== "application/json") {
           return send(403, "Invalid request origin or format.");
         }
-        if (Number(headers["content-length"]) > 2048) return send(413, "Request too large.");
+        if (Number(headers["content-length"]) > maxCoverBody) return send(413, "Cover too large.");
         try { data = req.body; } catch { return send(400, "Invalid request."); }
-        if (!data || typeof data.action !== "string" || JSON.stringify(data).length > 2048) return send(400, "Invalid request.");
+        if (!data || typeof data.action !== "string") return send(400, "Invalid request.");
+        const max = ["register", "channel"].includes(data.action) ? maxCoverBody : 2048;
+        if (Buffer.byteLength(JSON.stringify(data)) > max) return send(413, "Request too large.");
       }
-      const client = headers["x-vercel-forwarded-for"] || req.socket?.remoteAddress || "unknown";
       const { action, password, id } = data;
       const auth = action === "login" || action === "register";
       if (auth) {
@@ -80,9 +97,17 @@ export function libraryHandler(store, origin, now = Date.now) {
         const key = "viewers/" + account + ".json";
         const entry = await store.read(key);
         if (action === "register") {
+          if (entry) return send(409, "Username unavailable. Choose another or log in.");
+          const accountData = { username, sessions: [], history: [], later: [] };
+          if (data.channelName || data.coverImage !== undefined) {
+            const { prepareChannel } = await import("./channel.js");
+            const channel = await prepareChannel(data, username);
+            if (channel.error) return send(400, channel.error);
+            accountData.channel = channel;
+          }
           const salt = random();
           const secret = (await passwordHash(password, salt)).toString("hex");
-          if (entry || !await store.write(key, { username, salt, secret, sessions: [], history: [], later: [] })) {
+          if (!await store.write(key, { ...accountData, salt, secret })) {
             return send(409, "Username unavailable. Choose another or log in.");
           }
           return send(201, { registered: true });
@@ -97,7 +122,7 @@ export function libraryHandler(store, origin, now = Date.now) {
           ...value.sessions.filter(item => item.expires > now())].slice(0, 5);
         if (!await store.write(key, value, version)) return send(409, "Please retry login.");
         res.setHeader("Set-Cookie", sessionCookie(account + "." + token));
-        return send(200, { user: { username }, history: value.history, later: value.later });
+        return send(200, member(value));
       }
       const raw = headers.cookie?.split(/;\s*/).find(item => item.startsWith(cookieName + "="));
       if (!raw) return req.method === "GET" ? send(200, guest) : send(401, "Please log in.");
@@ -105,14 +130,27 @@ export function libraryHandler(store, origin, now = Date.now) {
       if (!cookie) return expired();
       const key = "viewers/" + cookie[1] + ".json", digest = hash(cookie[2]);
       if (limited("session:" + cookie[1], 120)) return send(429, "Please wait a minute.");
+      let nextChannel;
       for (let i = 0; i < 3; i++) {
         const entry = await store.read(key);
         const value = entry?.value;
         if (!value?.sessions.some(item => item.digest === digest && item.expires > now())) return expired();
-        const profile = () => ({ user: { username: value.username }, history: value.history, later: value.later });
+        const profile = () => member(value, !action || action === "channel");
         if (!action) return send(200, profile());
         if (data.account !== value.username) return send(409, "Your account changed. Reload this page.");
-        if (action === "logout") value.sessions = value.sessions.filter(item => item.digest !== digest);
+        if (action === "channel") {
+          if (value.channelBlocked) return send(403, "Channel editing is unavailable.");
+          if ((data.version ?? null) !== (value.channel?.version ?? null)) {
+            return send(409, "Channel changed on another device. Reload before editing.");
+          }
+          if (!nextChannel) {
+            if (limited("channel:" + cookie[1], 10)) return send(429, "Please wait a minute before updating again.");
+            const { prepareChannel } = await import("./channel.js");
+            nextChannel = await prepareChannel(data, value.username, value.channel);
+            if (nextChannel.error) return send(400, nextChannel.error);
+          }
+          value.channel = nextChannel;
+        } else if (action === "logout") value.sessions = value.sessions.filter(item => item.digest !== digest);
         else if (action === "clear-history") value.history = [];
         else {
           if (typeof id !== "string" || !videoPattern.test(id)) return send(400, "Invalid video.");

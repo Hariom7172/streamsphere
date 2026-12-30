@@ -1,12 +1,27 @@
 import { devices } from "playwright-core";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+
+const poster = name => fileURLToPath(new URL("../../Frontend/Video%20Watching%20Platform/catalog/" + name + ".jpg", import.meta.url));
+
+async function checkCover(page) {
+  const cover = page.getByRole("img", { name: "Motion Studio channel cover" });
+  await cover.waitFor();
+  const result = await cover.evaluate(async img => {
+    await img.decode();
+    return { width: img.naturalWidth, height: img.naturalHeight, webp:img.src.startsWith("data:image/webp;") };
+  });
+  assert(result.webp && result.width > 0 && result.width === 4 * result.height);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  return cover;
+}
 
 export async function viewerJourney(browser, origin, credentials, local) {
   const { username, password } = credentials;
   const mobile = await browser.newPage({ ...devices["Pixel 7"], baseURL: origin });
   const desktop = await browser.newPage({ baseURL: origin, viewport: {width: 1440, height: 900} });
   for (const page of [mobile,desktop]) {
-    page.setDefaultTimeout(25000);
+    page.setDefaultTimeout(local ? 30000 : 60000);
     if (local) {
       await page.route("https://i.ytimg.com/**", route => route.fulfill({ contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"/>' }));
       await page.route("https://www.youtube-nocookie.com/**", route => route.fulfill({ contentType: "text/html", body: "Mock player" }));
@@ -25,11 +40,32 @@ export async function viewerJourney(browser, origin, credentials, local) {
   await mobile.goto("/watch-later");
   await mobile.waitForURL(origin + "/login");
   await mobile.locator("main").getByRole("link", {name:"Register"}).click();
+  const picker = mobile.locator("#coverImage");
+  await picker.setInputFiles({ name:"bad.jpg", mimeType:"image/jpeg", buffer:Buffer.from("invalid") });
+  await mobile.getByText(/Could not load this image/).waitFor();
+  await picker.setInputFiles(poster("wave"));
+  await mobile.getByRole("img",{name:"Cover preview"}).waitFor();
+  await mobile.getByRole("button",{name:"Remove cover"}).click();
+  await mobile.getByRole("button",{name:"Upload cover image"}).waitFor();
+  await picker.setInputFiles(poster("spiral"));
+  await mobile.getByRole("slider").press("ArrowRight");
+  await mobile.getByLabel("Channel name", {exact:false}).fill("Motion Studio");
+  assert(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (process.env.COVER_SCREENSHOTS === "1") await mobile.screenshot({path:"node_modules/.cache/cover-registration.jpg",scale:"css",fullPage:true});
   await login(mobile, true);
   await mobile.getByText("Account created.", {exact:false}).waitFor();
   assert.equal((await library(mobile)).user,null);
   await login(mobile);
   await mobile.waitForURL(origin + "/watch-later");
+  await mobile.getByRole("link",{name:"Open my channel"}).click();
+  await checkCover(mobile);
+  await mobile.reload();
+  await checkCover(mobile);
+  if (process.env.COVER_SCREENSHOTS === "1") await mobile.screenshot({path:"node_modules/.cache/cover-channel.jpg",scale:"css"});
+  const publicPath = "/channel/" + username;
+  await desktop.goto(publicPath);
+  await desktop.getByRole("heading",{name:"Channel unavailable"}).waitFor();
+  console.log("Registration cover preview, invalid image, removal, crop, mobile reload and private channel passed");
   await mobile.getByRole("button",{name:"Toggle navigation"}).click();
   await mobile.getByRole("dialog").getByRole("link",{name:"Watch History"}).click();
   await mobile.getByRole("heading",{name:"Watch History"}).waitFor();
@@ -46,6 +82,35 @@ export async function viewerJourney(browser, origin, credentials, local) {
   assert.equal(await mobile.evaluate(()=>localStorage.length+sessionStorage.length),0);
   await desktop.goto("/login");
   await login(desktop);
+  await desktop.locator("aside").getByRole("link", {name:"My Channel"}).click();
+  const banner = await checkCover(desktop);
+  const original = await banner.getAttribute("src");
+  await desktop.getByRole("button",{name:"Edit channel"}).click();
+  await desktop.locator("#coverImage").setInputFiles(poster("orbit"));
+  await desktop.getByRole("slider").waitFor();
+  if (local) await desktop.getByLabel(/Make my channel public/).check();
+  await desktop.getByRole("button",{name:"Save channel"}).click();
+  await checkCover(desktop);
+  assert((await banner.getAttribute("src")) !== original);
+  await desktop.reload();
+  await checkCover(desktop);
+  assert((await banner.getAttribute("src")) !== original);
+  if (local) {
+    const visitor = await browser.newPage({ baseURL:origin });
+    await visitor.goto(publicPath);
+    await checkCover(visitor);
+    assert.equal(await visitor.getByRole("button",{name:"Edit channel"}).count(),0);
+    await desktop.getByRole("button",{name:"Edit channel"}).click();
+    await desktop.getByRole("button",{name:"Remove cover"}).click();
+    await desktop.getByLabel(/Make my channel public/).uncheck();
+    await desktop.getByRole("button",{name:"Save channel"}).click();
+    await desktop.getByText("Channel saved privately.").waitFor();
+    await visitor.reload();
+    await visitor.getByRole("heading",{name:"Channel unavailable"}).waitFor();
+    await visitor.close();
+    console.log("Opt-in public channel, signed-out banner, edit restrictions, removal and unpublish passed");
+  }
+  console.log("Cross-device cover, replacement and reload passed");
   for (const name of ["Watch Later","Watch History"]) {
     await desktop.locator("aside").getByRole("link",{ name }).click();
     await desktop.getByRole("heading", { name:"Seeds and the golden angle" }).waitFor();

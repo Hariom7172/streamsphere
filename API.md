@@ -8,11 +8,17 @@ The viewer never writes history as a guest. Signed-in viewers use a separate sam
 
 | POST action | Payload in addition to action |
 |---|---|
-| register, login | username and password. Registration returns 201. Login creates a seven-day session. |
+| register | username and password, optional channelName and coverImage. Registration returns 201. Any channel starts private. |
+| login | username and password. Creates a seven-day session. |
+| channel | account, version (null for creation), channelName, published (boolean) and optional coverImage. A stale version returns 409. |
 | played, save, remove | account name to detect a stale client, plus id such as original-spiral or yt followed by a colon and an 11-character video ID. |
 | clear-history, logout | account name. Logout invalidates the current session. |
 
 The two lists each hold up to 100 IDs. The first-party library does not persist YouTube titles or thumbnails. An item outside the latest feed can appear with its video ID.
+
+The browser crops a JPG, PNG or WebP up to 5 MiB to a 1600 × 400 JPEG data URL. The service validates and re-encodes it to a WebP of at most 96 KiB. Omit coverImage to keep it or send null to remove it. The user's channel and version are included on sign-in, session read and channel save. Library mutations may omit the channel.
+
+`GET /api/library?channel=<username>` uses the same X-StreamSphere header. It returns only username, name and coverImage for a published profile. Private, missing and blocked profiles return 404. The owner can unpublish by saving with published set to false.
 
 ## Full application
 

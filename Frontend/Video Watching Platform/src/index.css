@@ -133,6 +133,25 @@
 .viewer .topbar { display:flex; padding-block:0 }
 .viewer p .link { text-decoration:underline; text-underline-offset:3px }
 .viewer-library { display:none }
+.viewer-profile { display:flex; gap:6px; align-items:center; justify-content:center; min-height:44px; padding:0 6px }
+.viewer-profile:hover { color:var(--accent) }
+.channel-picker,.channel-placeholder {
+  position:relative; overflow:hidden; width:100%; border-radius:16px; color:white;
+  background:radial-gradient(ellipse at 93% 140%,#3189a0,transparent 53%),linear-gradient(118deg,#1e2249,#5540a1);
+}
+.channel-picker { display:grid; place-items:center; outline:1px dashed #c6beff88; outline-offset:-6px }
+.channel-picker:hover { outline-color:#eeeaff }
+.channel-picker:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+.change-cover { display:flex;align-items:center;gap:6px;position:absolute;right:10px;bottom:10px;
+  padding:6px 12px;background:#101324d9;border-radius:20px;font-size:.82rem;font-weight:600 }
+.channel-banner .cover-frame,.channel-placeholder { width:100%;height:auto;min-height:0;aspect-ratio:4/1 }
+.channel-heading { display:flex;align-items:center;gap:16px;margin-top:18px }
+.channel-initial { display:grid;place-items:center;width:clamp(52px,8vw,78px);aspect-ratio:1;flex-shrink:0;
+  background:var(--tint);color:var(--accent);font-size:1.75rem;font-weight:700;border-radius:50% }
+@media (max-width:520px) {
+  .viewer-profile .viewer-name { display:none }
+  .viewer .auth-panel { padding:18px }
+}
 @media (max-width:1023px) {
   .viewer-library { display:flex; justify-content:center; gap:22px; border-bottom:1px solid var(--edge) }
   .viewer-library a { display:flex; gap:6px; align-items:center; min-height:44px; font-size:.9rem; font-weight:600 }

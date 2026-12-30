@@ -22,6 +22,8 @@ jobs:
             Frontend/Video Watching Platform/package-lock.json
       - run: npm ci
         working-directory: Backend
+      - run: npm ci --ignore-scripts
+        working-directory: Backend/viewer
       - run: npm ci
         working-directory: Frontend/Video Watching Platform
       - run: npm test
