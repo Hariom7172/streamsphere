@@ -1,6 +1,14 @@
 # StreamSphere deployment checkpoint
 
-## 30 December 2026 · Public YouTube discovery verified live
+## Viewer accounts · verified on the public site
+
+- The viewer now has desktop navigation, a mobile drawer, Login and Register. Signed-in users get Watch Later and Watch History. The free private storage project is isolated from full-app staging. The original release remains available for rollback.
+- Vercel promoted `streamsphere-watch-ny3yuscb1-hariom-0a53.vercel.app` to [StreamSphere](https://streamsphere-watch.vercel.app/). Use [Register](https://streamsphere-watch.vercel.app/register) and [Login](https://streamsphere-watch.vercel.app/login). Existing site URLs still work. The production viewer uses a dedicated private Blob store. No staging users were imported.
+- The public feed returned 166 items in 17 topics. The guest library returned empty lists and private, no-store caching. Guest save returned 401, foreign origin returned 403 and staging user and payment routes returned 404. Hosted guest regression passed including all 12 original clips.
+- The first hosted account journey timed out. A second run with longer navigation timeouts passed signup, login, sidebar, save, reload, cross-device access, logout and guest redirects on Pixel 7 emulation and desktop Chrome. A real signed-in YouTube sample played beyond 6.26 seconds and a private history entry was verified. No physical Android device was tested.
+- Two synthetic account journeys used random credentials. No existing users were modified. Viewer password recovery is unavailable. Monitor free storage and request limits. The full creator app, media uploads and checkout stay in protected staging.
+
+## Earlier release · Public YouTube discovery verified live
 
 - [StreamSphere](https://streamsphere-watch.vercel.app/) now serves guest YouTube discovery and Motion Lab. Vercel deployment `streamsphere-watch-8a7yirc2a-hariom-0a53.vercel.app`. The read-only function has a dedicated YouTube API key stored as a sensitive production variable. No changes to Render, staging or the database.
 - Public GET /api/discover returned 200, 168 unique cards in 17 categories, no Set-Cookie and a subsequent CDN HIT. Extra query returned 400 and POST returned 405. Direct watch history and payment requests returned 404. No private routes are proxied.

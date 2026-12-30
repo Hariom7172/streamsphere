@@ -2,7 +2,7 @@
 
 **[Watch StreamSphere](https://streamsphere-watch.vercel.app/)** · Browse YouTube videos by topic and watch twelve silent Motion Lab lessons without signing in. [Try the spiral lesson](https://streamsphere-watch.vercel.app/watch/original-spiral).
 
-The public site uses a React viewer and one read-only Vercel function for YouTube metadata. The full application with accounts, history, uploads and payments stays in protected staging. See [current deployment status](DEPLOYMENT_STATUS.md) and [the viewing build runbook](DEPLOYMENT.md).
+The public React viewer uses a read-only YouTube feed and an isolated viewer account service. [Register](https://streamsphere-watch.vercel.app/register) with a username and password, then [log in](https://streamsphere-watch.vercel.app/login) to use Watch Later and Watch History across devices. Guest viewing is still free. The full creator application stays in protected staging. Viewer accounts and creator staging accounts are independent. See [deployment status](DEPLOYMENT_STATUS.md) and [the viewing build runbook](DEPLOYMENT.md).
 
 **1.0 release candidate** · [Verification](TESTING.md) · [Deployment status](LIVE_DEPLOYMENT_REPORT.md) · [API contract](API.md)
 

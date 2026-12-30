@@ -12,7 +12,7 @@
   "main": "src/index.js",
   "scripts": {
     "dev": "node --watch -r dotenv/config src/index.js",
-    "test": "node test-models.js && node --test test/api.test.js test/release.test.js test/launch.test.js test/sandbox.test.js test/uploads.test.js",
+    "test": "node test-models.js && node --test test/api.test.js test/release.test.js test/launch.test.js test/sandbox.test.js test/uploads.test.js test/viewer-account.test.js",
     "test:uploads": "node --test test/uploads.test.js",
     "test:browser": "node --test test/browser.test.js",
     "test:youtube": "node test/youtube-staging.js",

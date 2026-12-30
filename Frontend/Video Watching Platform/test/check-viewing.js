@@ -39,20 +39,23 @@ const headers = {
 const config = {
   framework: null,
   outputDirectory: "public",
-  installCommand: "",
+  installCommand: "npm ci --ignore-scripts --no-audit --no-fund",
   buildCommand: "",
   headers: [{ source: "/(.*)", headers: Object.entries(headers).map(([key, value]) => ({ key, value })) },
     { source: "/assets/(.*)", headers: [{key:"Cache-Control", value:"public, max-age=31536000, immutable"}] }],
-  rewrites: [...lessons.map(item => "watch/" + item._id), "youtube/:id([A-Za-z0-9_-]{11})", "about","privacy","terms","copyright","contact"]
+  rewrites: [...lessons.map(item => "watch/" + item._id), "youtube/:id([A-Za-z0-9_-]{11})", "about","privacy","terms","copyright","contact",
+    "motion-lab", "login", "register", "history", "watch-later"]
     .map(path => ({ source: "/" + path, destination: "/index.html" })),
 };
 await writeFile(new URL("../vercel.json", root), JSON.stringify(config, null, 2));
-// Package only the read-only endpoint and its dependency-free server modules.
+// Only discovery and the isolated private library belong in this deployment.
 const backend = new URL("../../../Backend/", import.meta.url);
 for (const path of ["api/discover.js", "src/services/youtube.js", "src/utils/field.js", "src/utils/ApiError.js"]) {
   const output = new URL("../" + path, root);
   await mkdir(new URL("./", output), { recursive: true });
   await copyFile(new URL(path, backend), output);
 }
-await writeFile(new URL("../package.json", root), JSON.stringify({ private: true, type: "module" }));
+for (const path of ["package.json", "package-lock.json", "api/library.js", "library.js"]) {
+  await copyFile(new URL("viewer/" + path, backend), new URL("../" + path, root));
+}
 console.log("Public viewing bundle checked. Twelve original pairs, frame timing, static assets and route allowlist verified.");

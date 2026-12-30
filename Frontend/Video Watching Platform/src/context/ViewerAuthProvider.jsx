@@ -1,0 +1,78 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AuthContext } from "./AuthContext";
+
+const guest = { user: null, history: [], later: [] };
+
+export default function ViewerAuthProvider({ children }) {
+  const [profile, setProfile] = useState(null);
+  const [notice, setNotice] = useState("");
+  const channel = useRef(null);
+  const queue = useRef(Promise.resolve());
+  const epoch = useRef(0);
+  const request = useCallback(data => {
+    const current = epoch.current;
+    const run = async () => {
+      if (current !== epoch.current) throw new Error("Session changed. Try again.");
+      const response = await fetch("/api/library", {
+        method: data ? "POST" : "GET", credentials: "same-origin", cache: "no-store",
+        headers: { "X-StreamSphere": "1", ...(data && { "Content-Type": "application/json" }) },
+        body: data && JSON.stringify(data), signal: AbortSignal.timeout(20000),
+      });
+      const result = await response.json();
+      if (current !== epoch.current) throw new Error("Session changed. Try again.");
+      if (!response.ok) {
+        if ([401,409].includes(response.status) && data?.account) setProfile(guest);
+        throw new Error(result.error || "Please try again.");
+      }
+      if (result.registered) return;
+      setProfile(result);
+      if (data) channel.current?.postMessage("update");
+    };
+    const pending = queue.current.then(run);
+    queue.current = pending.catch(() => {});
+    return pending;
+  }, []);
+
+  useEffect(() => {
+    function sync() {
+      request().catch(() => setProfile(guest));
+    }
+    function refresh() {
+      epoch.current++;
+      setProfile(null);
+      sync();
+    }
+    sync();
+    const bus = typeof BroadcastChannel === "function" ? new BroadcastChannel("ss-viewer") : null;
+    channel.current = bus;
+    if (bus) bus.onmessage = sync;
+    function restore(event) { if (event.persisted) refresh(); }
+    function visible() { if (!document.hidden) sync(); }
+    window.addEventListener("pageshow", restore);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      bus?.close();
+      window.removeEventListener("pageshow", restore);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [request]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const username = profile?.user?.username;
+  const update = useCallback(async (action, id) => {
+    try {
+      await request({ action, id, account: username });
+      return true;
+    } catch (error) {
+      setNotice(error.message || "Please try again.");
+      return false;
+    }
+  }, [request, username]);
+  return <AuthContext.Provider value={{ ...(profile || guest), loading: !profile, request, update }}>
+    {children}
+    {notice && <div className="notice" role="alert">{notice}</div>}
+  </AuthContext.Provider>;
+}

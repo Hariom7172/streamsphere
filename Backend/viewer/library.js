@@ -1,0 +1,139 @@
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+
+const derive = promisify(scrypt);
+const hash = value => createHash("sha256").update(value).digest("hex");
+const random = () => randomBytes(32).toString("hex");
+const cookieName = "__Host-ss-viewer";
+const ttl = 7 * 86400;
+const guest = { user: null, history: [], later: [] };
+const usernamePattern = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
+const videoPattern = /^(?:yt:[\w-]{11}|original-[a-z]{2,30})$/;
+const passwordHash = (password, salt) => derive(password, salt, 64, {
+  N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024,
+});
+
+// Only opaque random session IDs go in the cookie. The private record holds their digests.
+function sessionCookie(value) {
+  return cookieName + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + (value ? ttl : 0);
+}
+
+export function libraryHandler(store, origin, now = Date.now) {
+  const attempts = new Map();
+  function limited(key, maximum) {
+    const time = now();
+    if (attempts.size >= 5000) {
+      for (const [id, item] of attempts) if (item.until <= time) attempts.delete(id);
+      if (attempts.size >= 5000) return true;
+    }
+    const row = attempts.get(key);
+    if (!row || row.until <= time) {
+      attempts.set(key, { count: 1, until: time + 60000 });
+      return false;
+    }
+    return ++row.count > maximum;
+  }
+
+  return async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    const send = (status, data) => {
+      res.statusCode = status;
+      res.end(JSON.stringify(typeof data === "string" ? { error: data } : data));
+    };
+    const expired = () => {
+      res.setHeader("Set-Cookie", sessionCookie(""));
+      return req.method === "GET" ? send(200, guest) : send(401, "Please log in again.");
+    };
+    try {
+      if (req.url !== "/api/library") return send(400, "Unexpected parameters.");
+      if (!["POST","GET"].includes(req.method)) return send(405, "Unsupported method.");
+      const headers = req.headers;
+      if (headers["x-streamsphere"] !== "1" || (headers.origin && headers.origin !== origin) ||
+          (headers["sec-fetch-site"] && headers["sec-fetch-site"] !== "same-origin")) {
+        return send(403, "Use the StreamSphere website.");
+      }
+      let data = {};
+      if (req.method === "POST") {
+        if (headers.origin !== origin || headers["content-type"]?.split(";")[0] !== "application/json") {
+          return send(403, "Invalid request origin or format.");
+        }
+        if (Number(headers["content-length"]) > 2048) return send(413, "Request too large.");
+        try { data = req.body; } catch { return send(400, "Invalid request."); }
+        if (!data || typeof data.action !== "string" || JSON.stringify(data).length > 2048) return send(400, "Invalid request.");
+      }
+      const client = headers["x-vercel-forwarded-for"] || req.socket?.remoteAddress || "unknown";
+      const { action, password, id } = data;
+      const auth = action === "login" || action === "register";
+      if (auth) {
+        const username = typeof data.username === "string" ? data.username.trim().toLowerCase() : "";
+        if (!usernamePattern.test(username)) return send(400, "Use 3–32 letters, numbers, dots, underscores or hyphens. Start with a letter or number.");
+        if (typeof password !== "string" || password.trim().length < 12 || password.length > 128) {
+          return send(400, "Choose a password with 12–128 characters.");
+        }
+        if (limited("ip:" + client, 15) || limited("name:" + username, 8)) {
+          res.setHeader("Retry-After", "60");
+          return send(429, "Too many attempts. Wait a minute and try again.");
+        }
+        const account = hash(username);
+        const key = "viewers/" + account + ".json";
+        const entry = await store.read(key);
+        if (action === "register") {
+          const salt = random();
+          const secret = (await passwordHash(password, salt)).toString("hex");
+          if (entry || !await store.write(key, { username, salt, secret, sessions: [], history: [], later: [] })) {
+            return send(409, "Username unavailable. Choose another or log in.");
+          }
+          return send(201, { registered: true });
+        }
+        const candidate = await passwordHash(password, entry?.value.salt || random());
+        if (!entry || !timingSafeEqual(candidate, Buffer.from(entry.value.secret, "hex"))) {
+          return send(401, "Incorrect username or password.");
+        }
+        const token = random();
+        const { value, version } = entry;
+        value.sessions = [{ digest: hash(token), expires: now() + ttl * 1000 },
+          ...value.sessions.filter(item => item.expires > now())].slice(0, 5);
+        if (!await store.write(key, value, version)) return send(409, "Please retry login.");
+        res.setHeader("Set-Cookie", sessionCookie(account + "." + token));
+        return send(200, { user: { username }, history: value.history, later: value.later });
+      }
+      const raw = headers.cookie?.split(/;\s*/).find(item => item.startsWith(cookieName + "="));
+      if (!raw) return req.method === "GET" ? send(200, guest) : send(401, "Please log in.");
+      const cookie = /^([a-f0-9]{64})\.([a-f0-9]{64})$/.exec(raw.slice(cookieName.length + 1));
+      if (!cookie) return expired();
+      const key = "viewers/" + cookie[1] + ".json", digest = hash(cookie[2]);
+      if (limited("session:" + cookie[1], 120)) return send(429, "Please wait a minute.");
+      for (let i = 0; i < 3; i++) {
+        const entry = await store.read(key);
+        const value = entry?.value;
+        if (!value?.sessions.some(item => item.digest === digest && item.expires > now())) return expired();
+        const profile = () => ({ user: { username: value.username }, history: value.history, later: value.later });
+        if (!action) return send(200, profile());
+        if (data.account !== value.username) return send(409, "Your account changed. Reload this page.");
+        if (action === "logout") value.sessions = value.sessions.filter(item => item.digest !== digest);
+        else if (action === "clear-history") value.history = [];
+        else {
+          if (typeof id !== "string" || !videoPattern.test(id)) return send(400, "Invalid video.");
+          if (action === "played") {
+            if (value.history[0] === id) return send(200, profile());
+            value.history = [id, ...value.history.filter(v => v !== id)].slice(0, 100);
+          } else if (action === "save") {
+            if (value.later.includes(id)) return send(200, profile());
+            if (value.later.length >= 100) return send(400, "Remove a saved video before adding another.");
+            value.later.unshift(id);
+          } else if (action === "remove") value.later = value.later.filter(v => v !== id);
+          else return send(400, "Invalid action.");
+        }
+        if (!await store.write(key, value, entry.version)) continue;
+        if (action !== "logout") return send(200, profile());
+        res.setHeader("Set-Cookie", sessionCookie(""));
+        return send(200, guest);
+      }
+      return send(409, "Library changed. Please retry.");
+    } catch {
+      return send(503, "Accounts are temporarily unavailable. Please retry.");
+    }
+  };
+}

@@ -1,6 +1,6 @@
 # StreamSphere · 30 December 2026
 
-The [public viewer](https://streamsphere-watch.vercel.app/) now includes guest YouTube discovery, topic filters, catalog search, embedded playback and 12 originals. [Deployment checks](DEPLOYMENT_STATUS.md) cover the live feed, guest playback and separation from protected full-app staging.
+The [public viewer](https://streamsphere-watch.vercel.app/) includes guest discovery, filters, catalog search, embedded playback and 12 originals. The new viewer account flow restores desktop and mobile navigation and adds private Watch Later and Watch History. [Deployment checks](DEPLOYMENT_STATUS.md) record hosted status separately from protected creator staging.
 
 ## Earlier checkpoint · 29 December 2026
 

@@ -13,7 +13,7 @@ const links = [
   ["Account", ["/settings", Settings, "Settings"], ["/notifications", Bell, "Notifications"], ["/reports", Flag, "My reports"], ["/about", Info, "About Us"], ["/contact", Info, "Contact Us"]],
 ];
 
-export default function Sidebar({ isOpen, onClose, admin }) {
+export default function Sidebar({ isOpen, onClose, admin, sections = links }) {
   const dialog = useRef(null);
   useEffect(() => {
     if (isOpen) dialog.current.showModal();
@@ -23,7 +23,7 @@ export default function Sidebar({ isOpen, onClose, admin }) {
     return () => wide.removeEventListener("change", onClose);
   }, [isOpen, onClose]);
   const menu = <nav aria-label="Main navigation">
-    {links.map(([title, ...items]) => <section key={title}>
+    {sections.map(([title, ...items]) => <section key={title}>
       <h2>{title}</h2>
       {items.map(([path, Icon, label]) =>
         <NavLink key={path} to={path} end={path === "/"} title={label} aria-label={label} onClick={onClose}>

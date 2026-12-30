@@ -1,5 +1,11 @@
 # StreamSphere · 30 December 2026
 
+## Viewer accounts
+
+In Backend run `node --test test/viewer-account.test.js` and, after building the viewer, `node test/viewing-smoke.js`. The local browser test uses in-memory records and simulated player messages. Three account tests and the local mobile and desktop journey passed. Checks include invalid origin, concurrent registration, sessions on two devices, separation between users, expiry, recording only on playback, removing videos, logout and guest redirects. Selected accessibility checks passed after underlining the footer login link. The mobile run emulates a Pixel 7 in Chrome.
+
+The hosted smoke test is read-only by default. The optional `VIEWER_NEW_TEST_ACCOUNT=1` flag registers a new synthetic viewer. Use it only on the intended deployment with authorization. The browser test does not remove account records.
+
 ## Guest YouTube update
 
 The two targeted backend suites passed 24 Node entries including parent tests, using isolated MongoDB and simulated payment services. Eight frontend tests, lint, both builds and bundle checks passed. Local and hosted Chrome viewer runs passed with a stubbed player frame. Checks include five YouTube categories, more results, direct watch reload, no guest history in browser storage, all twelve originals and ten excluded paths. Local axe checks passed at 360, 768 and 1440 pixels.
