@@ -1,5 +1,7 @@
 # StreamSphere · 31 December 2026
 
+Membership adds Free, Plus and Pro. The viewer offers a no-charge 30-day preview with plan-specific library limits. The sidebar separates channel follows from membership. The protected sandbox uses server-selected prices and keeps pending order amounts intact.
+
 Removed the Motion Lab shortcut from the public desktop sidebar and mobile drawer. Explore retains the Motion Lab category and all 12 lessons. Existing collection and watch links are unchanged.
 
 Public navigation now separates guest browsing from personal pages. The profile menu, subscriptions, likes, playlists, Studio, optional avatars and authenticated Cloudinary image changes are included. Local browser checks passed the new account, collection and image flows on desktop and Pixel 7 emulation. The protected creator app supports optional avatars and owner-only removal of both profile images.

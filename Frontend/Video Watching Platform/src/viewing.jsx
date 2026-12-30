@@ -8,6 +8,7 @@ import Sidebar from "./components/common/Sidebar";
 import { SaveVideo, ViewerAccount } from "./components/ViewerAccount";
 import { ProfileMenu, WatchActions, Subscriptions, Playlists } from "./components/ViewerTools";
 import { ViewerChannel } from "./components/ViewerChannel";
+import ViewerPlans from "./components/ViewerPlans";
 import { useAuth } from "./context/useAuth";
 import { Original } from "./pages/Original";
 import { originals } from "./services/catalog";
@@ -16,7 +17,7 @@ import "./index.css";
 
 const info = {
   about: ["About StreamSphere", "Browse public YouTube videos selected for India and explore Motion Lab, our collection of twelve silent visual lessons on motion, sound and geometry."],
-  privacy: ["Privacy", "StreamSphere uses YouTube API Services. Search runs in your browser. We save no guest watch history. Viewer accounts use a username, a salted password hash, session records and private lists of up to 100 saved and 100 recent video IDs in Vercel storage. The sign-in cookie lasts up to seven days. Clear your history or remove saved videos from your library. Contact us for account deletion. Vercel processes requests including IP address, category and video links. Loading thumbnails and the embedded player sends connection and device information to Google. YouTube may use cookies or device storage and process playback activity under its own privacy policy."],
+  privacy: ["Privacy", "StreamSphere uses YouTube API Services. Search runs in your browser. We save no guest watch history. Viewer accounts use a username, a salted password hash, session records and private lists in Vercel storage. Watch Later holds up to 100, 250 or 500 video IDs depending on your plan. History holds up to 100 recent IDs. If you preview a plan we store its name and expiry with your account. The sign-in cookie lasts up to seven days. Clear your history or remove saved videos from your library. Contact us for account deletion. Vercel processes requests including IP address, category and video links. Loading thumbnails and the embedded player sends connection and device information to Google. YouTube may use cookies or device storage and process playback activity under its own privacy policy."],
   terms: ["Terms of use", "You can watch for free and share links. YouTube videos belong to their respective owners. By using the YouTube features you agree to be bound by the YouTube Terms of Service. Contact the operator for permission to republish a Motion Lab video."],
   copyright: ["Copyright reporting", "To report a copyright concern, email the link to the lesson, identify the work involved and explain your connection to it. Include a reply address so the operator can follow up."],
   contact: ["Contact", "For support, feedback, accessibility, grievances or business inquiries, email the operator. Include the lesson title for playback issues. Please leave out passwords and other private information."],
@@ -169,7 +170,7 @@ function Library({ saved }) {
 export default function Viewer() {
   const { pathname, state } = useLocation();
   const authFrom = ["/login","/register"].includes(pathname) ? state?.from : pathname;
-  const { user, loading } = useAuth();
+  const { user, loading, preview } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const [compact, setCompact] = useState(false);
   const close = useCallback(() => setDrawer(false), []);
@@ -203,13 +204,14 @@ export default function Viewer() {
         <Link className="btn" to="/register" state={{ from: authFrom }}>Register</Link>
       </div>}
     </header>
-    <Sidebar isOpen={drawer} onClose={close} sections={sections} />
+    <Sidebar isOpen={drawer} onClose={close} sections={sections} preview={preview} />
 
     <main id="main-content" tabIndex={-1}>
       {pathname !== "/" && <Link to="/" className="link inline-flex gap-2 items-center mb-5"><ArrowLeft size={16} />All videos</Link>}
       <Routes>
         <Route path="/" element={<Catalog />} />
         <Route path="/explore" element={<Catalog explore />} />
+        <Route path="/plans" element={<ViewerPlans />} />
         {["subscriptions", "playlists", "liked-videos"].map(path => <Route key={path} path={"/" + path} element={<Library />} />)}
         <Route path="/studio" element={<div className="space-y-5">
           <h1>Creator Studio</h1><ViewerChannel />

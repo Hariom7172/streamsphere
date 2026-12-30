@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Payment, PaymentEvent } from "../models/payment.model.js";
+import { planById, plans } from "../../viewer/plans.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { pagination } from "../utils/validation.js";
@@ -20,7 +21,7 @@ const owned = async req => {
   return order;
 };
 function summary(order) {
-  return { orderId: order.orderId, amount: order.amount, currency: order.currency, state: order.state,
+  return { orderId: order.orderId, planId: order.planId, amount: order.amount, currency: order.currency, state: order.state,
     expiresAt: order.expiresAt, entitled: entitled(order), createdAt: order.createdAt };
 }
 
@@ -34,21 +35,26 @@ export function paymentHandlers(call = gateway) {
       const rows = await Payment.find({ user }).sort({ createdAt: -1 }).skip(skip).limit(limit+1);
       const active = await Payment.findOne({ user, open: true });
       send(res, { enabled:true, amount:config.amount, entitled:entitled(active), page, hasNextPage:rows.length>limit,
-        items:rows.slice(0,limit).map(summary) });
+        plans: plans.filter(p => p.amount).map(({id,name,amount}) => ({id,name,amount})),
+        openOrder: active ? summary(active) : null, items:rows.slice(0,limit).map(summary) });
     },
     checkout: async (req,res) => {
       const config = tester(req);
+      const planId = req.body?.planId;
+      const plan = planById(planId);
+      if (planId !== undefined && !plan?.amount) throw new ApiError(400, "Invalid test plan");
       const user = req.user._id;
       await Payment.updateOne({ user, open:true, state:"captured", expiresAt: { $lte:new Date() } },
         { $set:{ open:false, state:"expired" } });
       let order = await Payment.findOne({ user, open:true });
       if (order) {
+        if (order.planId !== planId) throw new ApiError(409, "Finish the existing test order before switching plans.");
         if (!order.orderId) throw new ApiError(409, "Order awaiting reconciliation. Do not pay again.");
         order = await reconcile(order, undefined, call);
         if (entitled(order) || !order.open) throw new ApiError(409, "Payment status changed. Refresh before continuing.");
       } else {
         // Reserve a unique slot before I/O. An ambiguous provider timeout must not create a second order.
-        order = await Payment.create({ user, amount:config.amount });
+        order = await Payment.create({ user, planId, amount:plan?.amount ?? config.amount });
         const result = await call("orders",{ currency:"INR", amount:order.amount, receipt:String(order._id) });
         if (!orderPattern.test(result.id) || result.currency !== "INR" || result.amount !== order.amount) {
           throw new ApiError(503, "Order verification failed");

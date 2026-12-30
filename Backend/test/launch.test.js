@@ -202,7 +202,7 @@ test("Razorpay test mode with loopback API and provider simulator",async t=>{
     if(url.endsWith("/orders")){
       orders++;
       const payload=JSON.parse(init.body);
-      assert.equal(payload.amount,49500);assert.equal(payload.currency,"INR");
+      assert.equal(payload.amount,[49500,49500,3900,7900][orders-1]);assert.equal(payload.currency,"INR");
       return Response.json({...payload,id:"order_fixture"+orders});
     }
     return Response.json(url.endsWith("/payments")?{items:payment?[payment]:[]}:payment);
@@ -266,5 +266,19 @@ test("Razorpay test mode with loopback API and provider simulator",async t=>{
     await reconcileDue();
     assert(!(await status()).entitled);
     assert.equal((await status()).items.length,2);
+  });
+  await t.test("plan amounts come from the server and an open order cannot change tiers",async()=>{
+    payment=null;
+    await post("checkout",{planId:"free"},400);
+    await post("checkout",{planId:"unknown"},400);
+    const plus=(await post("checkout",{planId:"plus",amount:1})).data;
+    assert.equal(plus.amount,3900);
+    assert.equal((await status()).openOrder.planId,"plus");
+    assert.equal((await post("checkout",{planId:"plus"})).data.orderId,plus.orderId);
+    await post("checkout",{planId:"pro"},409);
+    payment={id:"pay_fixture3",order_id:plus.orderId,currency:"INR",amount:3900,status:"refunded"};
+    await post("reconcile",{orderId:plus.orderId});
+    payment=null;
+    assert.equal((await post("checkout",{planId:"pro",amount:0})).data.amount,7900);
   });
 });

@@ -1,5 +1,13 @@
 # StreamSphere deployment checkpoint
 
+## Membership previews and sidebar · 31 December 2026
+
+- Vercel promoted `streamsphere-watch-bw2tr5voc-hariom-0a53.vercel.app` to [StreamSphere](https://streamsphere-watch.vercel.app/). [Membership plans](https://streamsphere-watch.vercel.app/plans) shows Free, Plus (₹39/month) and Pro (₹79/month). Prices are indicative. Preview access lasts 30 days without payment or automatic renewal. The preceding viewer build below is the rollback target.
+- The sidebar keeps the original eight destinations and adds a membership card. Subscribing to channels and watching videos remain free. Tier changes keep the current preview end date. Expiry or returning to Free preserves all saved items.
+- Local verification passed 51 backend tests, 8 frontend tests, lint, both builds, creator browser regression and the public viewer journey. The latter covered guest pricing, cross-device plan switching and downgrade. Fixed a resize overlap and sidebar accessibility issues before release. Checked desktop, light and dark themes, and mobile emulation down to 320 px.
+- The staged Vercel catalog and plans page passed verification. Razorpay pricing was verified with an isolated simulator. No provider transaction, recurring mandate or live checkout was enabled. The protected sandbox and public membership previews remain separate.
+- Live tests passed on the canonical URL. A guest plan change returned 401. A synthetic viewer registered, logged in, previewed Plus, reloaded, switched to Pro with the same expiry, returned to Free and logged out. No payment requests were observed. All 12 original videos played and supported seeking.
+
 ## Navigation cleanup · 31 December 2026
 
 - Vercel promoted `streamsphere-watch-2fhikq2xx-hariom-0a53.vercel.app` to [StreamSphere](https://streamsphere-watch.vercel.app/). Removed the Motion Lab shortcut from the public sidebar and mobile drawer. [Explore](https://streamsphere-watch.vercel.app/explore?category=Motion+Lab) and [existing links](https://streamsphere-watch.vercel.app/motion-lab) retain all 12 originals.

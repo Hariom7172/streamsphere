@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { plans, planById, planFor, previewDays } from "./plans.js";
 
 const derive = promisify(scrypt);
 const hash = value => createHash("sha256").update(value).digest("hex");
@@ -10,8 +11,9 @@ const guest = { user: null, history: [], later: [] };
 const usernamePattern = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
 const videoPattern = /^(?:yt:[\w-]{11}|original-[a-z]{2,30})$/;
 const maxCoverBody = 1250000;
-const member = (value, includeChannel = true) => ({
+const member = (value, plan, includeChannel = true) => ({
   user: { username: value.username, ...(includeChannel && value.channel ? { channel: value.channel } : {}) },
+  ...(plan.amount && { preview: { id: plan.id, endsAt: value.preview.endsAt } }),
   history: value.history, later: value.later,
   ...(value.liked && { liked: value.liked }), ...(value.subscriptions && { subscriptions: value.subscriptions }),
   ...(value.playlists && { playlists: value.playlists }),
@@ -55,13 +57,15 @@ export function libraryHandler(store, origin, now = Date.now) {
     };
     try {
       const channelQuery = req.method === "GET" && /^\/api\/library\?channel=([a-z0-9][a-z0-9_.-]{2,31})$/.exec(req.url);
-      if (req.url !== "/api/library" && !channelQuery) return send(400, "Unexpected parameters.");
+      const catalog = req.method === "GET" && req.url === "/api/library?plans=1";
+      if (req.url !== "/api/library" && !channelQuery && !catalog) return send(400, "Unexpected parameters.");
       if (!["POST","GET"].includes(req.method)) return send(405, "Unsupported method.");
       const headers = req.headers;
       if (headers["x-streamsphere"] !== "1" || (headers.origin && headers.origin !== origin) ||
           (headers["sec-fetch-site"] && headers["sec-fetch-site"] !== "same-origin")) {
         return send(403, "Use the StreamSphere website.");
       }
+      if (catalog) return send(200, { plans, previewDays, currency: "INR" });
       const client = headers["x-vercel-forwarded-for"] || req.socket?.remoteAddress || "unknown";
       if (channelQuery) {
         if (limited("public:" + client, 60)) return send(429, "Please wait a minute.");
@@ -125,7 +129,7 @@ export function libraryHandler(store, origin, now = Date.now) {
           ...value.sessions.filter(item => item.expires > now())].slice(0, 5);
         if (!await store.write(key, value, version)) return send(409, "Please retry login.");
         res.setHeader("Set-Cookie", sessionCookie(account + "." + token));
-        return send(200, member(value));
+        return send(200, member(value, planFor(value, now())));
       }
       const raw = headers.cookie?.split(/;\s*/).find(item => item.startsWith(cookieName + "="));
       if (!raw) return req.method === "GET" ? send(200, guest) : send(401, "Please log in.");
@@ -138,10 +142,19 @@ export function libraryHandler(store, origin, now = Date.now) {
         const entry = await store.read(key);
         const value = entry?.value;
         if (!value?.sessions.some(item => item.digest === digest && item.expires > now())) return expired();
-        const profile = () => member(value, !action || action === "channel");
+        const currentPlan = planFor(value, now());
+        const profile = () => member(value, planFor(value, now()), !action || action === "channel");
         if (!action) return send(200, profile());
         if (data.account !== value.username) return send(409, "Your account changed. Reload this page.");
-        if (action === "channel") {
+        if (action === "preview-plan") {
+          const selected = planById(id);
+          if (!selected) return send(400, "Unknown membership plan.");
+          if (selected === currentPlan) return send(200, profile());
+          if (selected.amount) {
+            // Switching tiers keeps the same expiry. No billing or automatic renewal.
+            value.preview = { id, endsAt: currentPlan.amount ? value.preview.endsAt : now() + previewDays * 86400000 };
+          } else delete value.preview;
+        } else if (action === "channel") {
           if (value.channelBlocked) return send(403, "Channel editing is unavailable.");
           if ((data.version ?? null) !== (value.channel?.version ?? null)) {
             return send(409, "Channel changed on another device. Reload before editing.");
@@ -174,7 +187,7 @@ export function libraryHandler(store, origin, now = Date.now) {
           const list = value.playlists.find(item => item.name === name);
           if (action === "create-list") {
             if (list) return send(409, "Playlist already exists.");
-            if (value.playlists.length >= 20) return send(400, "You can create up to 20 playlists.");
+            if (value.playlists.length >= currentPlan.playlists) return send(400, "Playlist limit reached. Remove a playlist or compare plans.");
             value.playlists.push({name, videos: []});
           } else if (!list) return send(404, "Playlist unavailable. Reload this page.");
           else if (action === "delete-list") value.playlists = value.playlists.filter(item => item !== list);
@@ -192,7 +205,7 @@ export function libraryHandler(store, origin, now = Date.now) {
             value.liked ||= [];
             if (action === "unlike") value.liked = value.liked.filter(v => v !== id);
             else if (!value.liked.includes(id)) {
-              if (value.liked.length >= 100) return send(400, "Remove a like before liking another video.");
+              if (value.liked.length >= currentPlan.liked) return send(400, "Liked Videos is full. Remove a like or compare plans.");
               value.liked.unshift(id);
             }
           } else if (action === "played") {
@@ -200,7 +213,7 @@ export function libraryHandler(store, origin, now = Date.now) {
             value.history = [id, ...value.history.filter(v => v !== id)].slice(0, 100);
           } else if (action === "save") {
             if (value.later.includes(id)) return send(200, profile());
-            if (value.later.length >= 100) return send(400, "Remove a saved video before adding another.");
+            if (value.later.length >= currentPlan.later) return send(400, "Watch Later is full. Remove a video or compare plans.");
             value.later.unshift(id);
           } else if (action === "remove") value.later = value.later.filter(v => v !== id);
           else return send(400, "Invalid action.");

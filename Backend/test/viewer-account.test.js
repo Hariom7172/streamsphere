@@ -64,6 +64,7 @@ function fixture() {
   const handler = libraryHandler(memoryStore(), origin, () => time);
   return {
     expire() { time += 8 * 86400000; },
+    advance(days) { time += days * 86400000; },
     async call(body, cookie = "", extra = {}, url = "/api/library") {
       const headers = { origin, cookie, "content-type": "application/json", "x-streamsphere": "1", ...extra };
       const res = {
@@ -76,6 +77,39 @@ function fixture() {
     },
   };
 }
+
+test("preview plans are private, expire without renewal and keep the library on downgrade", async () => {
+  const {call, advance} = fixture();
+  const catalog = await call(null,"",{},"/api/library?plans=1");
+  assert.deepEqual(catalog.body.plans.map(p => [p.id,p.amount]),[["free",0],["plus",3900],["pro",7900]]);
+  const credentials = {username:"member",password:randomUUID()};
+  await call({...credentials,action:"register"});
+  const login = () => call({...credentials,action:"login"});
+  const first = await login();
+  const select = (id, cookie, account="member") => call({action:"preview-plan",id,account,amount:1,endsAt:1},cookie);
+  assert.equal((await select("pro","")).status,401);
+  assert.equal((await select("pro",first.cookie,"someone")).status,409);
+  assert.equal((await select("wrong",first.cookie)).status,400);
+  const create = i => call({action:"create-list",list:"List "+i,account:"member"},first.cookie);
+  for(let i=0;i<20;i++) assert.equal((await create(i)).status,200);
+  assert.equal((await create(20)).status,400);
+  const plus = (await select("plus",first.cookie)).body.preview;
+  assert.equal(plus.endsAt,1+30*86400000);
+  assert.equal((await create(20)).status,200);
+  advance(1);
+  assert.deepEqual((await select("plus",first.cookie)).body.preview,plus);
+  assert.equal((await select("pro",first.cookie)).body.preview.endsAt,plus.endsAt);
+  assert.equal((await login()).body.preview.id,"pro");
+  const free = (await select("free",first.cookie)).body;
+  assert.equal(free.preview,undefined);
+  assert.equal(free.playlists.length,21);
+  assert.equal((await create(21)).status,400);
+  await select("pro",first.cookie);
+  advance(30);
+  const after = (await login()).body;
+  assert.equal(after.preview,undefined);
+  assert.equal(after.playlists.length,21);
+});
 
 test("viewer writes need the correct origin, request header and private session", async () => {
   const { call } = fixture();

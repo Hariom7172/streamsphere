@@ -1,5 +1,7 @@
 # StreamSphere
 
+[Compare membership plans](https://streamsphere-watch.vercel.app/plans) · Free, Plus (₹39/month) and Pro (₹79/month). The two prices are indicative during the free 30-day preview. Watching and channel subscriptions stay free. No card or automatic renewal.
+
 Add an optional channel name, avatar and cover during [registration](https://streamsphere-watch.vercel.app/register), or open [My Channel](https://streamsphere-watch.vercel.app/channel) after login. Preview the crop before saving. To share, choose **Edit channel → Make my channel public → Save channel → Copy link**. The top-right profile menu also opens Creator Studio. Your watch history, saved videos, subscriptions, likes and playlists stay private. Subscriptions follow channels within StreamSphere.
 
 **[Watch StreamSphere](https://streamsphere-watch.vercel.app/)** · Browse YouTube videos by topic and watch twelve silent Motion Lab lessons without signing in. [Try the spiral lesson](https://streamsphere-watch.vercel.app/watch/original-spiral).

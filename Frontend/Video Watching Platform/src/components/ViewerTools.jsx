@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { UserRound, Clapperboard, LogOut, ThumbsUp, ListPlus, Plus, Trash2, ChevronDown, Library, ListVideo } from "lucide-react";
+import { UserRound, Clapperboard, LogOut, ThumbsUp, ListPlus, Plus, Trash2, ChevronDown, Library, ListVideo, Crown } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 import Avatar from "./Avatar";
 import VideoGrid from "./VideoGrid";
@@ -30,6 +30,7 @@ export function ProfileMenu() {
       <Link to="/channel"><UserRound size={18} />My Channel</Link>
       <Link to="/studio"><Clapperboard size={18} />Creator Studio</Link>
       <Link to="/playlists"><Library size={18} />Playlists</Link>
+      <Link to="/plans"><Crown size={18} />Membership plans</Link>
       <button onClick={async () => { if (await update("logout")) navigate("/",{replace:true}); }}><LogOut size={18} />Logout</button>
     </nav>}
   </div>;
@@ -100,7 +101,9 @@ export function Subscriptions({ catalog, status }) {
   const { subscriptions = [], update } = useAuth();
   const videos = catalog.filter(item => subscriptions.includes(channelKey(item)));
   return <section className="space-y-5">
-    <h1>Subscriptions</h1>
+    <div className="row justify-between"><h1>Subscriptions</h1>
+      <Link to="/plans" className="btn secondary"><Crown size={17} />Membership plans</Link>
+    </div>
     <p className="muted">Follow channels here on StreamSphere. Your YouTube account stays separate.</p>
     {subscriptions.map(id => {
       const title = id === "ss:motion" ? "Motion Lab" : videos.find(v => channelKey(v) === id)?.channelTitle;

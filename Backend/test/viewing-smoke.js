@@ -78,10 +78,34 @@ try {
   assert.equal(await tab.locator('aside a[href="/login"],dialog a[href="/register"],aside a[href="/register"],dialog a[href="/login"]').count(),0);
   await tab.getByRole("button",{name:"Toggle navigation"}).click();
   assert.equal(await tab.locator('aside a[href="/motion-lab"],dialog a[href="/motion-lab"]').count(), 0);
-  for (const name of ["Home","Explore","Subscriptions","Watch Later","Watch History","Liked Videos","Playlists","Creator Studio"]) {
+  for (const name of ["Home","Explore","Subscriptions","Watch Later","Watch History","Liked Videos","Playlists","Creator Studio","Membership Compare plans"]) {
     await tab.getByRole("dialog").getByRole("link",{name,exact:true}).waitFor();
   }
-  await tab.keyboard.press("Escape");
+  const capture = async name => {
+    if (!target && process.env.PLAN_SHOTS === "1") await tab.screenshot({path:"node_modules/.cache/plan-"+name+".jpg",animations:"disabled",fullPage:name!=="drawer",quality:85});
+  };
+  await capture("drawer");
+  await tab.getByRole("dialog").getByRole("link",{name:"Membership Compare plans"}).click();
+  await tab.waitForURL(origin+"/plans");
+  await tab.getByRole("link",{name:"Log in to try Plus"}).waitFor();
+  assert.deepEqual(await tab.locator(".plan-price strong").allTextContents(),["₹0","₹39","₹79"]);
+  for (const width of [320,768,1024,1440]) {
+    await tab.setViewportSize({width,height:900});
+    assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (width >= 1024) assert(await tab.evaluate(() =>
+      document.querySelector(".rail").getBoundingClientRect().right <= document.querySelector(".membership").getBoundingClientRect().left));
+    if (width===320 || width===1440) await capture(String(width));
+  }
+  await tab.getByRole("button",{name:"Toggle navigation"}).click();
+  await tab.locator(".compact .rail .plan-shortcut").waitFor();
+  await tab.getByRole("button",{name:"Toggle navigation"}).click();
+  await tab.getByRole("button",{name:"Light theme"}).click();
+  await capture("light");
+  await tab.getByRole("link",{name:"Log in to try Pro"}).click();
+  await tab.waitForURL(origin+"/login");
+  await tab.setViewportSize({width:360,height:800});
+  await visit("/");
+  console.log("Guest plan prices, mobile drawer, desktop sidebar and login handoff passed");
   const external = tab.locator('.video-card a[href^="/youtube/"]');
   await external.nth(17).waitFor();
   const button = name => tab.getByRole("button", { name, exact: true });
@@ -123,7 +147,7 @@ try {
       await tab.evaluate(source);
       const errors = await tab.evaluate(async () => (await window.axe.run(document,{
         runOnly:{ type:"tag", values:["wcag2a","wcag2aa","wcag21a","wcag21aa"] },
-      })).violations.map(issue => issue.id));
+      })).violations.map(issue => [issue.id,issue.nodes.map(node => [node.target,node.failureSummary])]));
       assert.deepEqual(errors, []);
     }
   }
@@ -184,12 +208,12 @@ try {
     await visit("/"+path);
     assert.equal(await tab.locator('a[href^="mailto:"]').count(),1);
   }
-  for (const path of ["/api/v1/videos","/api/v1/users/current-user","/api/v1/users/watch-history","/api/v1/payments/status","/library.js","/channel.js","/upload","/dashboard","/.env","/vercel.json","/src/services/youtube.js"]) {
+  for (const path of ["/api/v1/videos","/api/v1/users/current-user","/api/v1/users/watch-history","/api/v1/payments/status","/library.js","/channel.js","/plans.js","/upload","/dashboard","/.env","/vercel.json","/src/services/youtube.js"]) {
     const r=await tab.request.get(path,{maxRedirects:0});
     assert.equal(r.status(),404,path + " must not be exposed");
   }
   assert.deepEqual(problems,[]);
-  console.log("Five information pages, eleven excluded paths, no unexpected API or third-party requests");
+  console.log("Five information pages, twelve excluded paths, no unexpected API or third-party requests");
   if (!target || process.env.VIEWER_NEW_TEST_ACCOUNT === "1") {
     await viewerJourney(browser, origin, { username: "qa" + randomUUID().slice(0, 12), password: randomUUID() }, !target);
   }

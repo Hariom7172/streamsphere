@@ -12,12 +12,13 @@ The viewer never writes history as a guest. Signed-in viewers use a separate sam
 | login | username and password. Creates a seven-day session. |
 | channel | account, version (null for creation), channelName, published (boolean) and optional avatar and coverImage. A stale version returns 409. |
 | played, save, remove | account name to detect a stale client, plus id such as original-spiral or yt followed by a colon and an 11-character video ID. |
-| like, unlike | account and video id. Up to 100 likes. |
+| like, unlike | account and video id. Limits follow the active plan. |
+| preview-plan | account and id (free, plus or pro). Login required. Starts a free 30-day preview, switches tiers without extending it, or returns to Free. |
 | subscribe, unsubscribe | account and id. Use a published viewer username, ss:motion or yt: followed by a YouTube channel ID. Up to 100 follows within StreamSphere. |
-| create-list, delete-list, add-item, remove-item | account, list name up to 48 characters and video id for item operations. Up to 20 private playlists, each with 100 videos. |
+| create-list, delete-list, add-item, remove-item | account, list name up to 48 characters and video id for item operations. Up to 20, 40 or 80 private playlists, each with 100 videos. |
 | clear-history, logout | account name. Logout invalidates the current session. |
 
-The two lists each hold up to 100 IDs. The first-party library does not persist YouTube titles or thumbnails. An item outside the latest feed can appear with its video ID.
+`GET /api/library?plans=1` returns the public catalog from `Backend/viewer/plans.js`, with amounts in INR paise. Send the usual X-StreamSphere header. History stays at 100 IDs. Watch Later and likes each hold 100 (Free), 250 (Plus) or 500 (Pro). Expired previews and downgrades leave existing items accessible. The server enforces limits on additions. The private session response includes preview.id and preview.endsAt (epoch milliseconds) during a preview. This preview grants no paid entitlement. The first-party library does not persist YouTube titles or thumbnails. An item outside the latest feed can appear with its video ID.
 
 The browser crops a JPG, PNG or WebP up to 5 MiB to a JPEG data URL. The server checks 1600 × 400 covers and 400 × 400 avatars and re-encodes them as WebP up to 96 and 32 KiB respectively. Omit an image to keep it or send null to remove it. New uploads use authenticated Cloudinary delivery and a private display copy. The user's channel and version are included on sign-in, session read and channel save. Library mutations may omit the channel.
 
@@ -114,7 +115,7 @@ One play event represents the first native playing event per mounted player or a
 | GET /videos/:videoId/media/:kind | For new guarded uploads use video or thumbnail. Supports a single bytes range. Returns media bytes, 206 for an accepted range, 416 for invalid range, 404 when inaccessible or 502 for provider failure. Signed upstream URL stays server side. Existing downloads cannot be recalled. |
 | GET /discovery/youtube | Optional query, category, language (hi or en), token and id filters. For a first unfiltered page, `mix=1` interleaves Music, Action, Entertainment, Sports, Gaming and the India chart, up to 18 distinct items. Action uses trailer search. Live checks active broadcast state and excludes upcoming or recorded results. Missing category charts may use a category search. Returns `items` with provider IDs, title, channel, thumbnail and optional category and definition, plus `next` for subsequent chart pages. The definition describes the source. The player selects the actual resolution. Disabled or unavailable flags let the original catalog continue. No engagement counters are imported. |
 | GET /payments/status | Session required. Disabled for non-testers. Testers get server amount in paise, entitlement and paginated order summaries. |
-| POST /payments/checkout | Allowlisted tester only. Creates or resumes a server-priced INR order. An ambiguous creation blocks further attempts until the receipt is reconciled. |
+| POST /payments/checkout | Allowlisted tester only. Send planId plus or pro for a 3900 or 7900 paise sandbox order. Omitting planId keeps the legacy configured price. The server rejects an attempt to switch an open order to a different tier. An ambiguous creation blocks further attempts until the receipt is reconciled. |
 | POST /payments/verify | Own orderId, paymentId and signature. Valid callback signature plus a provider fetch are required. |
 | POST /payments/cancel or /payments/reconcile | Own orderId. Dismiss pending checkout or refresh authoritative state. A late capture is reconciled. |
 | POST /payments/webhook | Provider only. Raw application/json up to 128 KiB. Requires X-Razorpay-Signature and x-razorpay-event-id. Duplicate events are idempotent. A changed payload for an existing ID conflicts. |

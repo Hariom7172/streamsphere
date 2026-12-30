@@ -108,9 +108,25 @@ export async function viewerJourney(browser, origin, credentials, local) {
   }
   await mobile.reload();
   await profile(mobile).waitFor();
+  if (local) {
+    await mobile.goto("/plans");
+    await mobile.getByRole("button",{name:"Preview Plus"}).click();
+    await mobile.getByText("Plus preview enabled.",{exact:false}).waitFor();
+    await mobile.reload();
+    await mobile.getByRole("button",{name:"Switch to Pro"}).click();
+    await mobile.getByText("Pro preview enabled.",{exact:false}).waitFor();
+  }
   assert.equal(await mobile.evaluate(()=>localStorage.length+sessionStorage.length),0);
   await desktop.goto("/login");
   await login(desktop);
+  if (local) {
+    await desktop.locator("aside").getByRole("link",{name:"Membership Pro preview"}).click();
+    await desktop.locator(".tier-pro").getByRole("button",{name:"Current plan"}).waitFor();
+    await desktop.getByRole("button",{name:"Return to Free"}).click();
+    await desktop.getByText("Back on Free.",{exact:false}).waitFor();
+    assert.equal((await library(desktop)).playlists.length,1);
+    console.log("Plus, Pro, cross-device membership and return to Free passed");
+  }
   await myChannel(desktop);
   const banner = await checkCover(desktop);
   const original = await banner.getAttribute("src");

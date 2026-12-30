@@ -2,6 +2,7 @@ import mongoose, { Schema } from "mongoose";
 
 const order = new Schema({
   user: { type: Schema.Types.ObjectId, required: true, ref: "User" },
+  planId: { type: String, enum: ["plus", "pro"], immutable: true },
   amount: { type: Number, required: true }, currency: { type: String, default: "INR" },
   orderId: { type: String, unique: true, sparse: true },
   paymentId: { type: String, unique: true, sparse: true },

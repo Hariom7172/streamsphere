@@ -14,7 +14,7 @@ export function ViewerAccount({ register = false }) {
   const [avatar, setAvatar] = useState(null);
   const [avatarReading, setAvatarReading] = useState(false);
   const [reading, setReading] = useState(false);
-  const back = /^\/(?:explore|subscriptions|studio|playlists|liked-videos|channel|history|watch-later|youtube\/[\w-]{11}|watch\/original-[a-z]+)$/.test(state?.from) ? state.from : "/";
+  const back = /^\/(?:plans|explore|subscriptions|studio|playlists|liked-videos|channel|history|watch-later|youtube\/[\w-]{11}|watch\/original-[a-z]+)$/.test(state?.from) ? state.from : "/";
   if (user) return <Navigate replace to={back} />;
   const action = register ? "Register" : "Login";
   async function submit(event) {
