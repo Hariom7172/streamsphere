@@ -9,10 +9,12 @@ const ttl = 7 * 86400;
 const guest = { user: null, history: [], later: [] };
 const usernamePattern = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
 const videoPattern = /^(?:yt:[\w-]{11}|original-[a-z]{2,30})$/;
-const maxCoverBody = 910000;
+const maxCoverBody = 1250000;
 const member = (value, includeChannel = true) => ({
   user: { username: value.username, ...(includeChannel && value.channel ? { channel: value.channel } : {}) },
   history: value.history, later: value.later,
+  ...(value.liked && { liked: value.liked }), ...(value.subscriptions && { subscriptions: value.subscriptions }),
+  ...(value.playlists && { playlists: value.playlists }),
 });
 const passwordHash = (password, salt) => derive(password, salt, 64, {
   N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024,
@@ -68,7 +70,8 @@ export function libraryHandler(store, origin, now = Date.now) {
         const channel = row?.value.channel;
         if (!channel?.published || row.value.channelBlocked) return send(404, "Channel unavailable.");
         // Strict public projection. Never expose any account, session or library fields.
-        return send(200, { username, name: channel.name, coverImage: channel.coverImage });
+        return send(200, { username, name: channel.name, coverImage: channel.coverImage,
+          ...(channel.avatar && { avatar: channel.avatar }) });
       }
       let data = {};
       if (req.method === "POST") {
@@ -99,7 +102,7 @@ export function libraryHandler(store, origin, now = Date.now) {
         if (action === "register") {
           if (entry) return send(409, "Username unavailable. Choose another or log in.");
           const accountData = { username, sessions: [], history: [], later: [] };
-          if (data.channelName || data.coverImage !== undefined) {
+          if (data.channelName || data.coverImage !== undefined || data.avatar !== undefined) {
             const { prepareChannel } = await import("./channel.js");
             const channel = await prepareChannel(data, username);
             if (channel.error) return send(400, channel.error);
@@ -107,7 +110,7 @@ export function libraryHandler(store, origin, now = Date.now) {
           }
           const salt = random();
           const secret = (await passwordHash(password, salt)).toString("hex");
-          if (!await store.write(key, { ...accountData, salt, secret })) {
+          if (!await store.write(key, { ...accountData, salt, secret }, undefined, data)) {
             return send(409, "Username unavailable. Choose another or log in.");
           }
           return send(201, { registered: true });
@@ -150,11 +153,49 @@ export function libraryHandler(store, origin, now = Date.now) {
             if (nextChannel.error) return send(400, nextChannel.error);
           }
           value.channel = nextChannel;
+        } else if (["subscribe","unsubscribe"].includes(action)) {
+          if (typeof id !== "string" || !(usernamePattern.test(id) || /^yt:UC[\w-]{22}$/.test(id) || id === "ss:motion") || id === value.username) {
+            return send(400, "Invalid channel.");
+          }
+          value.subscriptions ||= [];
+          if (action === "unsubscribe") value.subscriptions = value.subscriptions.filter(item => item !== id);
+          else if (!value.subscriptions.includes(id)) {
+            if (value.subscriptions.length >= 100) return send(400, "Unsubscribe from a channel first.");
+            if (!id.includes(":")) {
+              const other = (await store.read("viewers/" + hash(id) + ".json"))?.value;
+              if (!other?.channel?.published || other.channelBlocked) return send(404, "Channel unavailable.");
+            }
+            value.subscriptions.unshift(id);
+          }
+        } else if (["create-list","delete-list","add-item","remove-item"].includes(action)) {
+          value.playlists ||= [];
+          const name = typeof data.list === "string" ? data.list.trim() : "";
+          if (!name || name.length > 48 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(name)) return send(400, "Choose a playlist name up to 48 characters.");
+          const list = value.playlists.find(item => item.name === name);
+          if (action === "create-list") {
+            if (list) return send(409, "Playlist already exists.");
+            if (value.playlists.length >= 20) return send(400, "You can create up to 20 playlists.");
+            value.playlists.push({name, videos: []});
+          } else if (!list) return send(404, "Playlist unavailable. Reload this page.");
+          else if (action === "delete-list") value.playlists = value.playlists.filter(item => item !== list);
+          else if (typeof id !== "string" || !videoPattern.test(id)) return send(400, "Invalid video.");
+          else if (action === "remove-item") list.videos = list.videos.filter(item => item !== id);
+          else if (!list.videos.includes(id)) {
+            if (list.videos.length >= 100) return send(400, "This playlist is full.");
+            list.videos.push(id);
+          }
         } else if (action === "logout") value.sessions = value.sessions.filter(item => item.digest !== digest);
         else if (action === "clear-history") value.history = [];
         else {
           if (typeof id !== "string" || !videoPattern.test(id)) return send(400, "Invalid video.");
-          if (action === "played") {
+          if (action === "like" || action === "unlike") {
+            value.liked ||= [];
+            if (action === "unlike") value.liked = value.liked.filter(v => v !== id);
+            else if (!value.liked.includes(id)) {
+              if (value.liked.length >= 100) return send(400, "Remove a like before liking another video.");
+              value.liked.unshift(id);
+            }
+          } else if (action === "played") {
             if (value.history[0] === id) return send(200, profile());
             value.history = [id, ...value.history.filter(v => v !== id)].slice(0, 100);
           } else if (action === "save") {
@@ -164,7 +205,7 @@ export function libraryHandler(store, origin, now = Date.now) {
           } else if (action === "remove") value.later = value.later.filter(v => v !== id);
           else return send(400, "Invalid action.");
         }
-        if (!await store.write(key, value, entry.version)) continue;
+        if (!await store.write(key, value, entry.version, action === "channel" ? data : undefined)) continue;
         if (action !== "logout") return send(200, profile());
         res.setHeader("Set-Cookie", sessionCookie(""));
         return send(200, guest);

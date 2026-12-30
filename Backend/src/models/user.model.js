@@ -28,11 +28,11 @@ const userSchema = new Schema(
     },
     avatar: {
       type: String, // cloudinary URL
-      required: true,
+      default: "",
     },
     avatarPublicId: {
       type: String, // cloudinary public id
-      required: true,
+      default: "",
     },
     coverImage: {
       type: String, // cloudinary URL

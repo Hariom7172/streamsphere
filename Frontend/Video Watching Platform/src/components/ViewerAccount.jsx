@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bookmark, BookmarkCheck, LockKeyhole } from "lucide-react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { CoverPicker } from "./ViewerChannel";
 
@@ -11,13 +11,15 @@ export function ViewerAccount({ register = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [cover, setCover] = useState(null);
+  const [avatar, setAvatar] = useState(null);
+  const [avatarReading, setAvatarReading] = useState(false);
   const [reading, setReading] = useState(false);
-  const back = /^\/(?:channel|history|watch-later|youtube\/[\w-]{11}|watch\/original-[a-z]+)$/.test(state?.from) ? state.from : "/";
+  const back = /^\/(?:explore|subscriptions|studio|playlists|liked-videos|channel|history|watch-later|youtube\/[\w-]{11}|watch\/original-[a-z]+)$/.test(state?.from) ? state.from : "/";
   if (user) return <Navigate replace to={back} />;
   const action = register ? "Register" : "Login";
   async function submit(event) {
     event.preventDefault();
-    if (busy || reading) return;
+    if (busy || reading || avatarReading) return;
     const form = new FormData(event.currentTarget);
     const username = form.get("username").trim();
     const password = form.get("password");
@@ -26,9 +28,9 @@ export function ViewerAccount({ register = false }) {
     setError("");
     try {
       const channelName = form.get("channelName")?.trim();
-      const creator = register && (cover || channelName);
+      const creator = register && (cover || avatar || channelName);
       await request({ username, password, action: register ? "register" : "login",
-        ...(creator && { channelName, coverImage: cover || undefined }) });
+        ...(creator && { channelName, avatar: avatar || undefined, coverImage: cover || undefined }) });
       if (register) navigate("/login", { replace: true, state: { from: creator && back === "/" ? "/channel" : back, created: username } });
       else navigate(back, { replace: true });
     } catch (err) {
@@ -41,6 +43,7 @@ export function ViewerAccount({ register = false }) {
     {!register && state?.created && <p role="status">Account created. Log in to continue.</p>}
     <form className="grid gap-4" onSubmit={submit}>
       {register && <CoverPicker value={cover} onChange={setCover} onReading={setReading} disabled={busy} />}
+      {register && <CoverPicker avatar value={avatar} onChange={setAvatar} onReading={setAvatarReading} disabled={busy} />}
       <div className={register ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
       <label>Username<input className="field" name="username" required minLength={3} maxLength={32} autoComplete="username"
         defaultValue={register ? "" : state?.created} autoCapitalize="none" spellCheck={false} /></label>
@@ -52,11 +55,9 @@ export function ViewerAccount({ register = false }) {
       {register && <div className="muted space-y-1"><p>Use 12–128 characters. Password recovery is not available yet.</p>
         <p>Your channel stays private until you publish it from My Channel.</p></div>}
       {error && <p role="alert" className="problem">{error}</p>}
-      <button className="btn" type="submit" disabled={busy || loading || reading}>{busy ? "Please wait…" : reading ? "Preparing cover…" : action}</button>
+      <button className="btn" type="submit" disabled={busy || loading || reading || avatarReading}>{busy ? "Please wait…" : reading ? "Preparing cover…" : action}</button>
     </form>
-    <p>{register ? "Already registered? " : "New here? "}
-      <Link className="link" state={{ from: back }} to={register ? "/login" : "/register"}>{register ? "Login" : "Register"}</Link>
-    </p>
+
   </section>;
 }
 

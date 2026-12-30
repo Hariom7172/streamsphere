@@ -49,10 +49,7 @@ function Register() {
     setError("");
 
     if (coverError) return;
-    if (!avatar) {
-      setError("Please select an avatar image");
-      return;
-    }
+
 
     if ([avatar, coverImage].some(file => file && (!file.size || file.size > 5242880))) {
       setError("Each image must be non-empty and at most 5 MB.");
@@ -64,7 +61,7 @@ function Register() {
       data.append(key, value);
     });
 
-    data.append("avatar", avatar);
+    if (avatar) data.append("avatar", avatar);
 
     if (coverImage) {
       data.append("coverImage", coverImage);
@@ -140,12 +137,11 @@ function Register() {
         /></label>
 
         <div>
-          <label htmlFor="avatar" className="mb-2 block text-sm">Avatar image (up to 5 MB) *</label>
+          <label htmlFor="avatar" className="mb-2 block text-sm">Avatar image (optional, up to 5 MB)</label>
           <input
             type="file"
             id="avatar" accept="image/jpeg,image/png,image/webp"
             onChange={(e) => setAvatar(e.target.files[0])}
-            required
             className="field text-sm"
           />
         </div>

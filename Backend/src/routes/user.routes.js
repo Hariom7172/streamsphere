@@ -30,8 +30,10 @@ router.route("/refresh-token").post(refreshLimit, refreshAccessToken);
 router.route("/change-password").post(verifyJWT, credentialsLimit, changeCurrentPassword);
 router.route("/current-user").get(verifyJWT, getCurrentUser);
 router.route("/update-account-details").patch(verifyJWT, updateAccountDetails);
-router.route("/update-avatar").patch(verifyJWT, uploadLimit, upload.single("avatar"), updateUserAvatar);
-router.route("/update-cover-image").patch(verifyJWT, uploadLimit, upload.single("coverImage"), updateUsercoverImage);
+router.route("/update-avatar").patch(verifyJWT, uploadLimit, upload.single("avatar"), updateUserAvatar)
+  .delete(verifyJWT, uploadLimit, updateUserAvatar);
+router.route("/update-cover-image").patch(verifyJWT, uploadLimit, upload.single("coverImage"), updateUsercoverImage)
+  .delete(verifyJWT, uploadLimit, updateUsercoverImage);
 router.route("/channel-profile/:username").get(optionalVerifyJWT, getUserChannelProfile);
 router.route("/watch-history").get(verifyJWT, getWatchHistory);
 

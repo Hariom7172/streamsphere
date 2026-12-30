@@ -6,8 +6,8 @@ import { Info, Home, Compass, Users, Heart, Clock, PlayCircle, ListVideo, Messag
 const links = [
   ["Browse", ["/", Home, "Home"], ["/explore", Compass, "Explore"], ["/feed", Radio, "Following"],
     ["/subscriptions", Users, "Subscriptions"], ["/tweets", MessageCircle, "Tweets"]],
-  ["Library", ["/continue-watching", PlayCircle, "Continue watching"], ["/watch-later", Bookmark, "Watch later"],
-    ["/playlists", ListVideo, "Playlists"], ["/history", Clock, "History"], ["/liked-videos", Heart, "Liked videos"]],
+  ["Library", ["/continue-watching", PlayCircle, "Continue watching"], ["/watch-later", Bookmark, "Watch Later"],
+    ["/history", Clock, "Watch History"], ["/liked-videos", Heart, "Liked Videos"], ["/playlists", ListVideo, "Playlists"]],
   ["Create", ["/studio", ChartColumn, "Creator Studio"], ["/videos", Video, "My videos"], ["/upload", UploadCloud, "Upload"],
     ["/channel", CircleUserRound, "My channel"]],
   ["Account", ["/settings", Settings, "Settings"], ["/notifications", Bell, "Notifications"], ["/reports", Flag, "My reports"], ["/about", Info, "About Us"], ["/contact", Info, "Contact Us"]],

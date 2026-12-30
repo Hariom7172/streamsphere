@@ -16,7 +16,7 @@ export default function ViewerAuthProvider({ children }) {
       const response = await fetch("/api/library", {
         method: data ? "POST" : "GET", credentials: "same-origin", cache: "no-store",
         headers: { "X-StreamSphere": "1", ...(data && { "Content-Type": "application/json" }) },
-        body: data && JSON.stringify(data), signal: AbortSignal.timeout(20000),
+        body: data && JSON.stringify(data), signal: AbortSignal.timeout(data?.avatar || data?.coverImage ? 50000 : 20000),
       });
       const result = await response.json();
       if (current !== epoch.current) throw new Error("Session changed. Try again.");
@@ -64,9 +64,9 @@ export default function ViewerAuthProvider({ children }) {
     return () => clearTimeout(timer);
   }, [notice]);
   const username = profile?.user?.username;
-  const update = useCallback(async (action, id) => {
+  const update = useCallback(async (action, id, list) => {
     try {
-      await request({ action, id, account: username });
+      await request({ action, id, list, account: username });
       return true;
     } catch (error) {
       setNotice(error.message || "Please try again.");

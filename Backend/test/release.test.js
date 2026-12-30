@@ -127,6 +127,13 @@ test("Release candidate HTTP scenarios", async t => {
     assert(cover);
     await patch("users/update-cover-image", member, image("coverImage"));
     assert(media.removed.includes(cover));
+    const current = await User.findById(viewer._id);
+    await del("users/update-cover-image");
+    await del("users/update-avatar");
+    const cleared = await User.findById(viewer._id);
+    assert.equal(cleared.avatar + cleared.coverImage + cleared.avatarPublicId + cleared.coverImagePublicId, "");
+    assert(media.removed.includes(current.avatarPublicId));
+    assert(media.removed.includes(current.coverImagePublicId));
   });
   const tags = Array.from({ length: 10 }, (_, i) => "tag" + i);
   await post("videos", creator, upload([...tags, "excess"].join(",")), 400);

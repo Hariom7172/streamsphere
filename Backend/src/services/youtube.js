@@ -31,7 +31,8 @@ function card(row, category) {
   const { title, channelTitle, thumbnails } = row.snippet;
   const definition = row.contentDetails?.definition;
   return { _id: row.id, title, source: "youtube", thumbnail: (thumbnails.medium || thumbnails.default).url,
-    channelTitle, ...(category && category !== "All" && category !== "General" ? { category } : {}),
+    channelTitle, ...(/^UC[\w-]{22}$/.test(row.snippet.channelId) && { channelId: row.snippet.channelId }),
+    ...(category && category !== "All" && category !== "General" ? { category } : {}),
     ...(["hd", "sd"].includes(definition) ? { definition } : {}) };
 }
 

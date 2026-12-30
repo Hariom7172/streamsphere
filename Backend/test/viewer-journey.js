@@ -27,6 +27,14 @@ export async function viewerJourney(browser, origin, credentials, local) {
       await page.route("https://www.youtube-nocookie.com/**", route => route.fulfill({ contentType: "text/html", body: "Mock player" }));
     }
   }
+  const profile = page => page.getByRole("button", { name: "Account for " + username });
+  async function myChannel(page) {
+    await profile(page).click();
+    await page.keyboard.press("Escape");
+    assert.equal(await profile(page).getAttribute("aria-expanded"),"false");
+    await profile(page).click();
+    await page.getByRole("navigation",{name:"Profile"}).getByRole("link",{name:"My Channel"}).click();
+  }
   async function login(page, register = false) {
     await page.getByLabel("Username", { exact: true }).fill(username);
     await page.getByLabel("Password", { exact: true }).fill(password);
@@ -34,12 +42,14 @@ export async function viewerJourney(browser, origin, credentials, local) {
     const response = page.waitForResponse(r => r.request().method() === "POST" && r.url() === origin + "/api/library");
     await page.locator("form").getByRole("button", { name: register ? "Register" : "Login" }).click();
     assert.equal((await response).status(), register ? 201 : 200);
-    if (!register) await page.getByRole("button", { name: "Logout" }).waitFor();
+    if (!register) await profile(page).waitFor();
   }
-  const library = async page => (await page.request.get(origin + "/api/library", {headers:{"x-streamsphere":"1"}})).json();
+  const library = async page => (await page.request.get(origin + "/api/library", {
+    headers:{"x-streamsphere":"1"}, maxRetries: local ? 0 : 2,
+  })).json();
   await mobile.goto("/watch-later");
   await mobile.waitForURL(origin + "/login");
-  await mobile.locator("main").getByRole("link", {name:"Register"}).click();
+  await mobile.locator("header").getByRole("link", {name:"Register"}).click();
   const picker = mobile.locator("#coverImage");
   await picker.setInputFiles({ name:"bad.jpg", mimeType:"image/jpeg", buffer:Buffer.from("invalid") });
   await mobile.getByText(/Could not load this image/).waitFor();
@@ -49,6 +59,8 @@ export async function viewerJourney(browser, origin, credentials, local) {
   await mobile.getByRole("button",{name:"Upload cover image"}).waitFor();
   await picker.setInputFiles(poster("spiral"));
   await mobile.getByRole("slider").press("ArrowRight");
+  await mobile.locator("#avatar").setInputFiles(poster("wave"));
+  await mobile.getByRole("img",{name:"Avatar preview"}).waitFor();
   await mobile.getByLabel("Channel name", {exact:false}).fill("Motion Studio");
   assert(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (process.env.COVER_SCREENSHOTS === "1") await mobile.screenshot({path:"node_modules/.cache/cover-registration.jpg",scale:"css",fullPage:true});
@@ -57,7 +69,8 @@ export async function viewerJourney(browser, origin, credentials, local) {
   assert.equal((await library(mobile)).user,null);
   await login(mobile);
   await mobile.waitForURL(origin + "/watch-later");
-  await mobile.getByRole("link",{name:"Open my channel"}).click();
+  await myChannel(mobile);
+  await mobile.getByRole("img",{name:"Channel avatar"}).waitFor();
   await checkCover(mobile);
   await mobile.reload();
   await checkCover(mobile);
@@ -77,19 +90,39 @@ export async function viewerJourney(browser, origin, credentials, local) {
   const played = mobile.waitForResponse(r => r.url() === origin + "/api/library" && r.request().method() === "POST");
   await mobile.locator("video").evaluate(v => {v.muted=true;return v.play();});
   assert.equal((await played).status(),200);
+  if (local) {
+    await mobile.getByRole("button",{name:"Like",exact:true}).click();
+    await mobile.getByRole("button",{name:"Liked",exact:true}).waitFor();
+    await mobile.getByRole("button",{name:"Subscribe",exact:true}).click();
+    await mobile.getByRole("button",{name:"Unsubscribe",exact:true}).waitFor();
+    await mobile.locator("summary").filter({hasText:"Save to playlist"}).click();
+    await mobile.getByLabel("Playlist name").fill("Ideas");
+    await mobile.getByRole("button",{name:"Create playlist"}).click();
+    await mobile.getByRole("checkbox",{name:"Ideas"}).click();
+    await mobile.getByRole("checkbox",{name:"Ideas",checked:true}).waitFor();
+    for (const path of ["/subscriptions","/liked-videos","/playlists"]) {
+      await mobile.goto(path);
+      if (path === "/playlists") await mobile.locator("summary").filter({hasText:"Ideas"}).click();
+      await mobile.getByRole("heading", {name:"Seeds and the golden angle"}).waitFor();
+    }
+  }
   await mobile.reload();
-  await mobile.getByRole("button",{name:"Logout"}).waitFor();
+  await profile(mobile).waitFor();
   assert.equal(await mobile.evaluate(()=>localStorage.length+sessionStorage.length),0);
   await desktop.goto("/login");
   await login(desktop);
-  await desktop.locator("aside").getByRole("link", {name:"My Channel"}).click();
+  await myChannel(desktop);
   const banner = await checkCover(desktop);
   const original = await banner.getAttribute("src");
   await desktop.getByRole("button",{name:"Edit channel"}).click();
   await desktop.locator("#coverImage").setInputFiles(poster("orbit"));
   await desktop.getByRole("slider").waitFor();
+  await desktop.locator("#avatar").setInputFiles(poster("spiral"));
+  await desktop.getByRole("slider").nth(1).waitFor();
   if (local) await desktop.getByLabel(/Make my channel public/).check();
+  const save = desktop.waitForResponse(r => r.request().method() === "POST" && r.url() === origin + "/api/library");
   await desktop.getByRole("button",{name:"Save channel"}).click();
+  assert.equal((await save).status(),200);
   await checkCover(desktop);
   assert((await banner.getAttribute("src")) !== original);
   await desktop.reload();
@@ -102,6 +135,7 @@ export async function viewerJourney(browser, origin, credentials, local) {
     assert.equal(await visitor.getByRole("button",{name:"Edit channel"}).count(),0);
     await desktop.getByRole("button",{name:"Edit channel"}).click();
     await desktop.getByRole("button",{name:"Remove cover"}).click();
+    await desktop.getByRole("button",{name:"Remove avatar"}).click();
     await desktop.getByLabel(/Make my channel public/).uncheck();
     await desktop.getByRole("button",{name:"Save channel"}).click();
     await desktop.getByText("Channel saved privately.").waitFor();
@@ -110,7 +144,22 @@ export async function viewerJourney(browser, origin, credentials, local) {
     await visitor.close();
     console.log("Opt-in public channel, signed-out banner, edit restrictions, removal and unpublish passed");
   }
-  console.log("Cross-device cover, replacement and reload passed");
+  if (!local) {
+    const refreshed = await library(desktop);
+    assert(refreshed.user.channel.avatar.startsWith("data:image/webp;base64,"));
+    assert(!refreshed.user.media);
+    await desktop.getByRole("button",{name:"Edit channel"}).click();
+    await desktop.getByRole("button",{name:"Remove cover"}).click();
+    await desktop.getByRole("button",{name:"Remove avatar"}).click();
+    await desktop.getByRole("button",{name:"Save channel"}).click();
+    await desktop.getByText("Channel saved privately.").waitFor();
+    await desktop.reload();
+    await desktop.locator(".channel-placeholder").waitFor();
+    await desktop.locator(".channel-heading .profile-photo svg").waitFor();
+    const cleared = (await library(desktop)).user.channel;
+    assert.equal(cleared.avatar + cleared.coverImage,"");
+  }
+  console.log("Cross-device avatar and cover, replacement, removal and reload passed");
   for (const name of ["Watch Later","Watch History"]) {
     await desktop.locator("aside").getByRole("link",{ name }).click();
     await desktop.getByRole("heading", { name:"Seeds and the golden angle" }).waitFor();
@@ -130,12 +179,13 @@ export async function viewerJourney(browser, origin, credentials, local) {
     await desktop.getByText(/Choose Watch Later/).waitFor();
   }
   for (const page of [mobile, desktop]) {
+    await profile(page).click();
     await page.getByRole("button",{ name:"Logout" }).click();
     await page.locator("header").getByRole("link",{ name:"Login" }).waitFor();
     assert.equal((await library(page)).user,null);
     await page.goto("/history");
     await page.waitForURL(origin + "/login");
-    assert.equal(await page.locator('a[href="/history"],a[href="/watch-later"]').count(),0);
+    assert.equal(await page.locator('aside a[href="/login"],aside a[href="/register"]').count(),0);
   }
   console.log("Pixel 7 emulation and desktop passed registration, login, sidebar, play-only history, Watch Later, cross-device sync, reload, logout and guest redirects");
 }

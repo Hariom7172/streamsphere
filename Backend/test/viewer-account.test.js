@@ -4,6 +4,59 @@ import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { libraryHandler } from "../viewer/library.js";
 import { memoryStore } from "./viewer-store.js";
+import { saveImages } from "../viewer/media.js";
+
+test("authenticated media rolls back conflicts and replaces only eligible old images", async () => {
+  const removed = [];
+  const old = "streamsphere-watch/profiles/" + randomUUID();
+  const uploader = {
+    async upload(image, options) {
+      assert.equal(options.type, "authenticated");
+      assert.equal(options.overwrite, false);
+      return { ...options, format: "webp" };
+    },
+    async destroy(id, options) {
+      assert.equal(options.type, "authenticated");
+      removed.push(id);
+      return { result: "ok" };
+    },
+  };
+  const account = () => ({ media:{ avatar:old, coverImage:"other/project" }, channel:{ avatar:"new",coverImage:"" } });
+  const loser = account();
+  assert.equal(await saveImages(loser, {avatar:"new"}, async () => false, uploader), false);
+  assert.deepEqual(removed, [loser.media.avatar]);
+  const winner = account();
+  await saveImages(winner, {avatar:"new",coverImage:null}, async () => true, uploader);
+  assert.deepEqual(removed, [loser.media.avatar, old]);
+  assert(!winner.media.coverImage);
+});
+
+test("private likes, subscriptions, playlists and avatars work on existing accounts", async () => {
+  const {call} = fixture();
+  const sharp = createRequire(new URL("../viewer/package.json", import.meta.url))("sharp");
+  const jpeg = await sharp({create:{width:400,height:400,channels:3,background:"#7373ee"}}).jpeg().toBuffer();
+  const avatar = "data:image/jpeg;base64," + jpeg.toString("base64");
+  const auth = {username:"member",password:randomUUID()};
+  assert.equal((await call({...auth,action:"register",avatar})).status,201);
+  const { cookie,body } = await call({...auth,action:"login"});
+  assert.match(body.user.channel.avatar,/^data:image\/webp;base64,/);
+  const change = (action,id="original-wave") => call({action,id,list:"Ideas",account:"member"},cookie);
+  assert.equal((await change("subscribe","member")).status,400);
+  assert.equal((await change("subscribe","missing")).status,404);
+  assert.equal((await change("subscribe","ss:motion")).status,200);
+  await change("like"); await change("like");
+  await change("create-list"); await change("add-item"); await change("add-item");
+  const profile = (await call(null,cookie)).body;
+  assert.deepEqual(profile.subscriptions,["ss:motion"]);
+  assert.deepEqual(profile.liked,["original-wave"]);
+  assert.deepEqual(profile.playlists,[{name:"Ideas",videos:["original-wave"]}]);
+  assert.equal((await change("remove-item")).body.playlists[0].videos.length,0);
+  assert.equal((await change("delete-list")).body.playlists.length,0);
+  assert.equal((await change("unsubscribe","ss:motion")).body.subscriptions.length,0);
+  assert.equal((await change("unlike")).body.liked.length,0);
+  const cleared = await call({action:"channel",avatar:null,account:"member",version:profile.user.channel.version},cookie);
+  assert.equal(cleared.body.user.channel.avatar,"");
+});
 
 const origin = "https://viewer.example";
 function fixture() {
@@ -70,7 +123,7 @@ test("failed image checks leave no account and an existing viewer can create a c
   const credentials = { username:"member",password:randomUUID() };
   const create = { action:"register", ...credentials };
   assert.equal((await call({ ...create, coverImage:"data:image/svg+xml;base64,PHN2Zy8+" })).status,400);
-  assert.equal((await call({ ...create, coverImage:"x".repeat(920000) })).status,413);
+  assert.equal((await call({ ...create, coverImage:"x".repeat(1260000) })).status,413);
   assert.equal((await call(create)).status,201);
   const { cookie } = await call({ ...credentials, action:"login" });
   await call({ action:"save",account:"member",id:"original-wave" },cookie);

@@ -41,6 +41,7 @@ export function Studio() {
       <div className="row"><Link className="btn secondary" to="/videos">Manage videos</Link>
         <Link className="btn" to="/upload">Upload video</Link></div>
     </div>
+    <ProfilePicture name="avatar" label="Avatar" endpoint="update-avatar" />
     <ProfilePicture name="coverImage" label="Cover image" endpoint="update-cover-image" banner />
     <Feedback resource={feed} />
     {feed.data && <>

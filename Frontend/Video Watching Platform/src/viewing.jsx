@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Bookmark, CircleUserRound, Clock, Home, Info, LogIn, Mail, Menu, Moon, Play, Search, Sun, UserPlus, X } from "lucide-react";
+import { Link, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Bookmark, Clapperboard, History, Home, Compass, ListVideo, ThumbsUp, Users, Menu, Moon, Play, Search, Sun, X } from "lucide-react";
 import mark from "../public/mark.svg";
 import VideoGrid from "./components/VideoGrid";
 import YouTubePlayer from "./components/YouTubePlayer";
 import Sidebar from "./components/common/Sidebar";
 import { SaveVideo, ViewerAccount } from "./components/ViewerAccount";
+import { ProfileMenu, WatchActions, Subscriptions, Playlists } from "./components/ViewerTools";
 import { ViewerChannel } from "./components/ViewerChannel";
 import { useAuth } from "./context/useAuth";
 import { Original } from "./pages/Original";
@@ -38,7 +39,7 @@ function useFeed() {
       }).catch(() => { if (active) setFeed([]); }).finally(() => clearTimeout(timer));
     return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [attempt]);
-  const status = !feed ? <p role="status">Loading YouTube videos…</p> : !feed.length ?
+  const status = !feed ? <div role="status" className="video-grid loading-cards"><span className="sr-only">Loading YouTube videos…</span>{[1,2,3].map(i => <div key={i} className="skeleton" aria-hidden="true"><i /><i /><i /></div>)}</div> : !feed.length ?
     <p role="alert">YouTube is temporarily unavailable. <button className="link" onClick={() => {
       setFeed(null); retry(value => value + 1);
     }}>Retry YouTube</button></p> : null;
@@ -48,7 +49,7 @@ function useFeed() {
 const videoKey = video => video.source === "youtube" ? "yt:" + video._id : video._id;
 const saveButton = video => <SaveVideo id={videoKey(video)} />;
 
-function Catalog({ motion = false }) {
+function Catalog({ motion = false, explore = false }) {
   const { user } = useAuth();
   const { items, status } = useFeed();
   const topics = ["All", ...new Set([...items, ...originals].map(video => video.category)), "Motion Lab"];
@@ -67,7 +68,7 @@ function Catalog({ motion = false }) {
   return <div className="space-y-6">
     <div className="space-y-3">
       <div className="row justify-between">
-        <h1>{motion ? "Motion Lab" : "Explore videos"}</h1>
+        <div><p className="eyebrow mb-2">{motion ? "StreamSphere Originals" : explore ? "Find a new topic" : "Featured collections"}</p><h1>{motion ? "Motion Lab" : explore ? "Explore by category" : "Explore videos"}</h1></div>
         <div role="search" className="flex items-center gap-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 w-full sm:w-80">
           <Search size={18} aria-hidden="true" />
           <input type="search" value={query} onChange={event => { setLimit(18); setQuery(event.target.value); }}
@@ -75,7 +76,7 @@ function Catalog({ motion = false }) {
           {query && <button aria-label="Clear search" onClick={() => setQuery("")} className="icon"><X size={16} /></button>}
         </div>
       </div>
-      {!motion && <div className="chips" role="group" aria-label="Browse by category">
+      {!motion && <div className={explore ? "chips topics-wrap" : "chips"} role="group" aria-label="Browse by category">
         {topics.map(topic => <button className={"btn shrink-0 rounded-full " + (topic === active ? "" : "secondary")}
           key={topic} aria-pressed={topic === active}
           onClick={() => { setLimit(18); setParams(topic === "All" ? {} : { category: topic }); }}>{topic}</button>)}
@@ -122,11 +123,11 @@ function GuestWatch() {
   const { id } = useParams();
   const key = "yt:" + id;
   const onPlay = useRecordPlay(key);
-  const { later, history } = useAuth();
+  const { later, history, liked = [], playlists = [] } = useAuth();
   const { items, status } = useFeed();
   const video = items.find(item => item._id === id) ||
-    ((later.includes(key) || history.includes(key)) && externalCard(id));
-  if (video) return <YouTubePlayer video={video} onPlay={onPlay} actions={<SaveVideo id={key} />} />;
+    ((later.includes(key) || history.includes(key) || liked.includes(key) || playlists.some(list => list.videos.includes(key))) && externalCard(id));
+  if (video) return <YouTubePlayer video={video} onPlay={onPlay} actions={<WatchActions id={key} video={video} />} />;
   return <section className="space-y-4"><h1>Watch on YouTube</h1>
     {status || <p>This video is no longer in the collection.</p>}
     {/^[\w-]{11}$/.test(id) && <a className="link" href={"https://www.youtube.com/watch?v=" + id}>Open on YouTube</a>}
@@ -136,18 +137,24 @@ function GuestWatch() {
 function Lesson() {
   const { id } = useParams();
   const onPlay = useRecordPlay(id);
-  return <Original key={id} id={id} onPlay={onPlay} actions={<SaveVideo id={id} />} />;
+  return <Original key={id} id={id} onPlay={onPlay} actions={<WatchActions id={id} />} />;
 }
 
 function Library({ saved }) {
-  const { user, loading, history, later, update } = useAuth();
+  const { user, loading, history, later, liked = [], update } = useAuth();
   const { pathname } = useLocation();
-  const { items } = useFeed();
+  const { items, status } = useFeed();
   if (loading) return <p role="status">Checking session…</p>;
   if (!user) return <Navigate replace to="/login" state={{ from: pathname }} />;
   const cards = new Map([...items, ...originals].map(video => [videoKey(video), video]));
-  const videos = (saved ? later : history).map(id => cards.get(id) ||
+  const resolve = ids => ids.map(id => cards.get(id) ||
     (id.startsWith("yt:") && externalCard(id.slice(3)))).filter(Boolean);
+  if (pathname === "/subscriptions") return <Subscriptions catalog={[...items,...originals]} status={status} />;
+  if (pathname === "/playlists") return <Playlists cards={resolve} keyOf={videoKey} />;
+  if (pathname === "/liked-videos") return <section className="space-y-5"><h1>Liked Videos</h1>
+    <VideoGrid videos={resolve(liked)} empty="Choose Like while watching a video to see it here."
+      actions={video => <button className="btn secondary" onClick={() => update("unlike", videoKey(video))}>Remove like</button>} /></section>;
+  const videos = resolve(saved ? later : history);
   return <section className="space-y-5">
     <div className="row justify-between">
       <h1>{saved ? "Watch Later" : "Watch History"}</h1>
@@ -160,18 +167,18 @@ function Library({ saved }) {
 }
 
 export default function Viewer() {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { user, loading, update } = useAuth();
+  const { pathname, state } = useLocation();
+  const authFrom = ["/login","/register"].includes(pathname) ? state?.from : pathname;
+  const { user, loading } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const [compact, setCompact] = useState(false);
   const close = useCallback(() => setDrawer(false), []);
   const sections = [
-    ["Browse", ["/", Home, "Home"], ["/motion-lab", Play, "Motion Lab"]],
-    ...(user ? [["Creator", ["/channel", CircleUserRound, "My Channel"]],
-      ["Library", ["/watch-later", Bookmark, "Watch Later"], ["/history", Clock, "Watch History"]]]
-      : [["Account", ["/login", LogIn, "Login"], ["/register", UserPlus, "Register"]]]),
-    ["Information", ["/about", Info, "About"], ["/contact", Mail, "Contact"]],
+    ["Discover", ["/", Home, "Home"], ["/explore", Compass, "Explore"], ["/subscriptions", Users, "Subscriptions"]],
+    ["Library", ["/watch-later", Bookmark, "Watch Later"], ["/history", History, "Watch History"],
+      ["/liked-videos", ThumbsUp, "Liked Videos"], ["/playlists", ListVideo, "Playlists"]],
+    ["Create", ["/studio", Clapperboard, "Creator Studio"]],
+    ["Originals", ["/motion-lab", Play, "Motion Lab"]],
   ];
   const [light, setLight] = useState(false);
   useEffect(() => {
@@ -185,34 +192,29 @@ export default function Viewer() {
   return <div className={"shell viewer" + (compact ? " compact" : "")}>
     <a className="skip" href="#main-content">Skip to content</a>
     <header className="topbar">
-      <button className="icon" aria-label="Toggle navigation" onClick={() => {
+      <button className="icon" aria-expanded={matchMedia("(min-width: 1024px)").matches ? !compact : drawer} aria-label="Toggle navigation" onClick={() => {
         if (matchMedia("(min-width: 1024px)").matches) setCompact(!compact);
         else setDrawer(true);
       }}><Menu size={22} /></button>
       <Link to="/" className="brand mr-auto" aria-label="StreamSphere home"><img alt="" src={mark} /><span>StreamSphere</span></Link>
       <button className="icon secondary" aria-label={light ? "Dark theme" : "Light theme"}
         onClick={() => setLight(!light)}>{light ? <Moon size={19} /> : <Sun size={19} />}</button>
-      {user ? <>
-        <Link className="viewer-profile" to="/channel" aria-label="Open my channel" title="My Channel">
-          <CircleUserRound size={22} /><span className="viewer-name truncate max-w-36">@{user.username}</span>
-        </Link>
-        <button className="btn secondary" onClick={async () => {
-          if (await update("logout")) navigate("/", { replace: true });
-        }}>Logout</button>
-      </> : !loading && <>
-        <Link className="btn secondary" to="/login" state={{ from: pathname }}>Login</Link>
-        <Link className="btn" to="/register" state={{ from: pathname }}>Register</Link>
-      </>}
+      {user ? <ProfileMenu /> : !loading && <div className="auth-links">
+        <Link className="btn secondary" to="/login" state={{ from: authFrom }}>Login</Link>
+        <Link className="btn" to="/register" state={{ from: authFrom }}>Register</Link>
+      </div>}
     </header>
     <Sidebar isOpen={drawer} onClose={close} sections={sections} />
-    {user && <nav aria-label="Mobile library" className="viewer-library">
-      <Link to="/watch-later"><Bookmark size={16} /> Watch Later</Link>
-      <Link to="/history"><Clock size={16} /> Watch History</Link>
-    </nav>}
+
     <main id="main-content" tabIndex={-1}>
       {pathname !== "/" && <Link to="/" className="link inline-flex gap-2 items-center mb-5"><ArrowLeft size={16} />All videos</Link>}
       <Routes>
         <Route path="/" element={<Catalog />} />
+        <Route path="/explore" element={<Catalog explore />} />
+        {["subscriptions", "playlists", "liked-videos"].map(path => <Route key={path} path={"/" + path} element={<Library />} />)}
+        <Route path="/studio" element={<div className="space-y-5">
+          <h1>Creator Studio</h1><ViewerChannel />
+        </div>} />
         <Route path="/motion-lab" element={<Catalog motion />} />
         <Route path="/register" element={<ViewerAccount register key="register" />} />
         <Route path="/login" element={<ViewerAccount key="login" />} />
@@ -225,7 +227,7 @@ export default function Viewer() {
         {Object.entries(info).map(([slug, [title, body]]) => <Route key={slug} path={"/" + slug} element={
           <article className="panel space-y-5 max-w-3xl mx-auto leading-7">
             <h1>{title}</h1><p>{body}</p>
-            {slug === "privacy" && <p>Optional channel covers are cropped and re-encoded without original file metadata. We store your channel privately with your account. Publishing makes the cover, channel name and username visible to visitors. You can change visibility or remove the image in My Channel. Previously downloaded copies may remain with visitors.</p>}
+            {slug === "privacy" && <p>Optional avatars and covers are cropped and re-encoded without original file metadata. We use authenticated media storage and keep a private display copy with your account. Publishing makes the avatar, cover, channel name and username visible to visitors. Your playlists, likes and subscriptions remain private. You can change visibility or remove the image in My Channel. Previously downloaded copies may remain with visitors.</p>}
             {slug === "privacy" && <p><a className="link" href="https://policies.google.com/privacy">Google Privacy Policy</a></p>}
             {slug === "terms" && <p><a className="link" href="https://www.youtube.com/t/terms">YouTube Terms of Service</a></p>}
             <p>Operated by Hariom Pandey, India</p>
@@ -239,7 +241,6 @@ export default function Viewer() {
       <nav className="row muted" aria-label="Information">
         {Object.entries(info).map(([slug,[title]]) => <Link className="link" key={slug} to={"/" + slug}>{title}</Link>)}
       </nav>
-      {!user && <p className="muted">Watch for free. <Link className="link" to="/login">Log in</Link> to keep a personal library.</p>}
       <p className="muted">StreamSphere · Hariom Pandey · India</p>
     </footer>
   </div>;

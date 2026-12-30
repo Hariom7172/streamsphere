@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, Moon, Sun, Menu, Bell, Plus, LogOut } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { useAction, useResource } from "../../hooks/useResource";
+import Avatar from "../Avatar";
 import { ActionError } from "./Feedback";
 
 function SearchBox({ initial }) {
@@ -55,13 +56,13 @@ export default function Navbar({ onMenuClick, menuOpen, collapsed }) {
     <button className="icon" onClick={toggleTheme} aria-label={light ? "Dark theme" : "Light theme"}>
       {light ? <Moon size={19} /> : <Sun size={19} />}
     </button>
-    <Link className="btn create" to="/upload"><Plus size={17} />Create</Link>
+    {user && <Link className="btn create" to="/upload"><Plus size={17} />Create</Link>}
     {user && <Link className="icon bell" aria-label="Open notifications" to="/notifications"><Bell size={20} /></Link>}
     {!loading && (user ? <div className="relative" onKeyDown={e => {
       if (e.key === "Escape") { setOpen(false); ref.current.focus(); }
     }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <button className="icon" ref={ref} aria-expanded={open} aria-label={"Account for " + user.username}
-        onClick={() => setOpen(!open)}><span className="avatar"><span>{user.username.slice(0,1).toUpperCase()}</span><img className="size-9 rounded-full object-cover" alt="" src={user.avatar} /></span></button>
+        onClick={() => setOpen(!open)}><Avatar src={user.avatar} /></button>
       {open && <div className="popover account" onClick={e => { if (e.target.closest("a")) setOpen(false); }}>
         <p className="muted p-3">@{user.username}</p>
         <Link to="/channel">My channel</Link><Link to="/settings">Account settings</Link>
@@ -72,6 +73,6 @@ export default function Navbar({ onMenuClick, menuOpen, collapsed }) {
         })}><LogOut size={17} />Logout</button>
         <ActionError action={action} />
       </div>}
-    </div> : <Link className="btn secondary" to="/login">Login</Link>)}
+    </div> : <div className="auth-links"><Link className="btn secondary" to="/login">Login</Link><Link className="btn" to="/register">Register</Link></div>)}
   </header>;
 }

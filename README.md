@@ -1,6 +1,6 @@
 # StreamSphere
 
-Add an optional channel name and cover during [registration](https://streamsphere-watch.vercel.app/register), or open [My Channel](https://streamsphere-watch.vercel.app/channel) after login. Preview the crop before saving. To share, choose **Edit channel → Make my channel public → Save channel → Copy link**. Your watch history and saved videos stay private.
+Add an optional channel name, avatar and cover during [registration](https://streamsphere-watch.vercel.app/register), or open [My Channel](https://streamsphere-watch.vercel.app/channel) after login. Preview the crop before saving. To share, choose **Edit channel → Make my channel public → Save channel → Copy link**. The top-right profile menu also opens Creator Studio. Your watch history, saved videos, subscriptions, likes and playlists stay private. Subscriptions follow channels within StreamSphere.
 
 **[Watch StreamSphere](https://streamsphere-watch.vercel.app/)** · Browse YouTube videos by topic and watch twelve silent Motion Lab lessons without signing in. [Try the spiral lesson](https://streamsphere-watch.vercel.app/watch/original-spiral).
 

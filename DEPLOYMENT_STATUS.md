@@ -1,5 +1,13 @@
 # StreamSphere deployment checkpoint
 
+## Navigation and creator images · 31 December 2026
+
+- Vercel promoted `streamsphere-watch-mfm14ryok-hariom-0a53.vercel.app` to [StreamSphere](https://streamsphere-watch.vercel.app/). The prior viewer build below remains the rollback target. Keep the private store and authenticated media intact.
+- [Explore](https://streamsphere-watch.vercel.app/explore) loaded for guests. Login and Register appeared only in the navbar. Desktop collapse and widths down to 320 px passed. Direct visits to all seven private routes redirected to login. The public feed returned 173 items across 17 topics with channel IDs. Guest and cross-origin writes returned 401 and 403 respectively.
+- The free Cloudinary account uses a separate authenticated viewer folder and three sensitive production variables. A disposable upload rejected unsigned access with 401. Deletion was confirmed. Protected candidate signup, login and image removal passed. Legacy covers continue to load from the account document.
+- Local checks passed 49 backend and 8 frontend tests, lint, builds, the protected browser suite and the public viewer journey including private likes, subscriptions and playlists. Pixel 7 was emulated. Public Creator Studio manages the channel profile. Full creator uploads and checkout remain isolated.
+- Hosted guest playback passed for all 12 originals. One account check lost a read connection and the next timed out waiting for the updated banner. The instrumented run passed registration (201), both logins, Watch Later, playback history, avatar and cover replacement, removal, placeholder reload and both logouts (200). Only disposable private profiles were used. Earlier interrupted test profiles may retain synthetic media. The source of the intermittent timeout was not established.
+
 ## Channel covers · 30 December 2026
 
 - Vercel promoted `streamsphere-watch-8usscxdu6-hariom-0a53.vercel.app` with [Register](https://streamsphere-watch.vercel.app/register), [My Channel](https://streamsphere-watch.vercel.app/channel) and optional public profiles at `/channel/<username>`. The private store and canonical site origin are unchanged. Existing viewer accounts can use My Channel without registering again.

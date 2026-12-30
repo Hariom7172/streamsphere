@@ -40,15 +40,15 @@ const registerUser = asyncHandler(async (req, res) => {
   }
   const email = emailAddress(body.email);
   validatePassword(body.password);
-  if (!req.files?.avatar?.length) throw new ApiError(400, "Avatar file is required");
   if (await User.exists({ $or: [{ username }, { email }] })) {
     throw new ApiError(409, "User with email or username already exists");
   }
-  const created = await withUploads(req.files, ({ avatar, coverImage }) => User.create({
+  const create = ({ avatar, coverImage }) => User.create({
     fullname, username, email, password: body.password,
-    avatar: avatar.secure_url, avatarPublicId: avatar.public_id,
+    avatar: avatar?.secure_url || "", avatarPublicId: avatar?.public_id || "",
     coverImage: coverImage?.secure_url || "", coverImagePublicId: coverImage?.public_id || "",
-  }));
+  });
+  const created = Object.keys(req.files || {}).length ? await withUploads(req.files, create) : await create({});
   const profile = await User.findById(created._id).select(profileFields);
   return res.status(201).json(new ApiResponse(201, profile, "User registered successfully"));
 });
@@ -143,19 +143,20 @@ const updateAccountDetails = asyncHandler(async (req, res) => {
 
 function updateImage(name) {
   return asyncHandler(async (req, res) => {
-    if (!req.file) throw new ApiError(400, "Missing image");
+    const remove = req.method === "DELETE";
+    if (!remove && !req.file) throw new ApiError(400, "Missing image");
     const key = name + "PublicId";
-    const user = await withUploads({ [name]: [req.file] }, async assets => {
+    const user = await withUploads(remove ? {} : { [name]: [req.file] }, async assets => {
       // Mongoose hydrates a missing legacy cover ID with the default empty string.
       // Still require an exact match once an image has been saved.
       const previous = req.user[key] || { $in: [null, ""] };
       const updated = await User.findOneAndUpdate({ _id: req.user._id, [key]: previous },
-        { $set: { [name]: assets[name].secure_url, [key]: assets[name].public_id } },
+        { $set: { [name]: remove ? "" : assets[name].secure_url, [key]: remove ? "" : assets[name].public_id } },
         { returnDocument: "after" }).select(profileFields);
       if (!updated) throw new ApiError(409, "Please retry the image update");
       return updated;
     }, req.user[key]);
-    res.json(new ApiResponse(200, user, "Image updated"));
+    res.json(new ApiResponse(200, user, remove ? "Image removed" : "Image updated"));
   });
 }
 const updateUserAvatar = updateImage("avatar");

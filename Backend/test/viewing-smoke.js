@@ -37,7 +37,7 @@ if (target) {
   site = app.listen(0, "127.0.0.1");
   await once(site, "listening");
   origin = "http://127.0.0.1:" + site.address().port;
-  app.all("/api/library", express.json({ limit: "1mb" }), libraryHandler(memoryStore(), origin));
+  app.all("/api/library", express.json({ limit: "1250000" }), libraryHandler(memoryStore(), origin));
 }
 let browser;
 try {
@@ -75,7 +75,12 @@ try {
   await visit("/");
   await tab.locator("header").getByRole("link", { name: "Login" }).waitFor();
   await tab.locator("header").getByRole("link", { name: "Register" }).waitFor();
-  assert.equal(await tab.locator('a[href="/history"],a[href="/watch-later"]').count(),0);
+  assert.equal(await tab.locator('aside a[href="/login"],dialog a[href="/register"],aside a[href="/register"],dialog a[href="/login"]').count(),0);
+  await tab.getByRole("button",{name:"Toggle navigation"}).click();
+  for (const name of ["Home","Explore","Subscriptions","Watch Later","Watch History","Liked Videos","Playlists","Creator Studio"]) {
+    await tab.getByRole("dialog").getByRole("link",{name,exact:true}).waitFor();
+  }
+  await tab.keyboard.press("Escape");
   const external = tab.locator('.video-card a[href^="/youtube/"]');
   await external.nth(17).waitFor();
   const button = name => tab.getByRole("button", { name, exact: true });

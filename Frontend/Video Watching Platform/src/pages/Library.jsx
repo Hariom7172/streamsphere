@@ -1,3 +1,4 @@
+import Avatar from "../components/Avatar";
 import ChannelCover from "../components/ChannelCover";
 import { ReportButton } from "./Moderation";
 import { useState } from "react";
@@ -38,7 +39,7 @@ export function Subscriptions() {
     {feed.data?.items.length === 0 && <p className="muted">Subscribe from a video or channel to see creators here.</p>}
     {feed.data?.items.map(({ channel }) => channel && <div className="panel row justify-between" key={channel._id}>
       <Link to={"/channel/" + encodeURIComponent(channel.username)} className="link row">
-        <img className="size-10 rounded-full object-cover" src={channel.avatar} alt="" />@{channel.username}
+        <Avatar src={channel.avatar} size={40} />@{channel.username}
       </Link>
       <button className="btn secondary" disabled={action.pending} onClick={() => action.run(async () => {
         await api.delete("/subscriptions/" + channel._id);
@@ -59,7 +60,7 @@ export function ChannelInfo({ username, existing }) {
   if (!creator) return <Feedback resource={profile} />;
   return <div className="row justify-between">
     <Link className="row" to={"/channel/" + encodeURIComponent(username)}>
-      <img className="size-12 rounded-full object-cover" src={creator.avatar} alt="" />
+      <Avatar src={creator.avatar} size={48} />
       <div><p className="font-semibold">{creator.fullname}</p>
         <p className="muted">@{creator.username} · {creator.subscribersCount} subscribers</p></div>
     </Link>

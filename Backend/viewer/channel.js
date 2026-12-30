@@ -4,7 +4,7 @@ import sharp from "sharp";
 const prefix = "data:image/jpeg;base64,";
 
 // The browser crops the selection. Only a decoded, freshly encoded banner enters storage.
-async function encodeCover(image) {
+async function encodeImage(image, avatar = false) {
   if (typeof image !== "string" || !image.startsWith(prefix) || image.length > 900000) return null;
   const bytes = Buffer.from(image.slice(prefix.length), "base64");
   if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255 ||
@@ -12,10 +12,10 @@ async function encodeCover(image) {
   try {
     const input = sharp(bytes, { limitInputPixels: 1600 * 400, failOn: "warning" });
     const info = await input.metadata();
-    if (info.format !== "jpeg" || info.width !== 1600 || info.height !== 400) return null;
-    for (const [width, quality] of [[1600, 83], [1280, 72], [960, 62]]) {
+    if (info.format !== "jpeg" || info.width !== (avatar ? 400 : 1600) || info.height !== 400) return null;
+    for (const [width, quality] of (avatar ? [[400, 85], [320, 72], [240, 60]] : [[1600, 83], [1280, 72], [960, 62]])) {
       const encoded = await input.clone().resize(width).webp({ quality }).toBuffer();
-      if (encoded.length <= 96 * 1024) return "data:image/webp;base64," + encoded.toString("base64");
+      if (encoded.length <= (avatar ? 32 : 96) * 1024) return "data:image/webp;base64," + encoded.toString("base64");
     }
   } catch { return null; }
   return null;
@@ -29,9 +29,15 @@ export async function prepareChannel(data, username, previous) {
   let coverImage = previous?.coverImage || "";
   if (data.coverImage === null) coverImage = "";
   else if (data.coverImage !== undefined) {
-    coverImage = await encodeCover(data.coverImage);
+    coverImage = await encodeImage(data.coverImage);
     if (!coverImage) return { error: "Invalid cover. Choose a different image and try again." };
   }
-  return { name: name || username, coverImage, version: randomUUID(),
+  let avatar = previous?.avatar || "";
+  if (data.avatar === null) avatar = "";
+  else if (data.avatar !== undefined) {
+    avatar = await encodeImage(data.avatar, true);
+    if (!avatar) return { error: "Invalid avatar. Choose a different image and try again." };
+  }
+  return { name: name || username, coverImage, avatar, version: randomUUID(),
     published: data.action === "channel" && data.published === true };
 }

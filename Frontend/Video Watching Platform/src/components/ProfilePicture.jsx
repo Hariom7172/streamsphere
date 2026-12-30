@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Camera } from "lucide-react";
 import { useAuth } from "../context/useAuth";
@@ -50,7 +51,7 @@ export default function ProfilePicture({ name, label, endpoint, banner = false }
       {url && url !== failed ? <img alt={label + " preview"} src={url}
         onError={() => setFailed(url)} className={banner ? "cover-photo" :
           "h-24 object-cover " + (name === "avatar" ? "w-24 rounded-full" : "w-full rounded-xl")} /> :
-        banner && <div className="flex items-center gap-3"><ImagePlus size={26} /><span>{url ? "Cover unavailable" : "Add a channel cover"}</span></div>}
+        name === "avatar" ? <Avatar size={90} /> : <div className="flex items-center gap-3"><ImagePlus size={26} /><span>{url ? "Cover unavailable" : "Add a channel cover"}</span></div>}
     </div>
     <div className={banner ? "p-4 sm:p-5 space-y-3" : "space-y-3"}>
       {banner ? <div className="row justify-between">
@@ -61,6 +62,16 @@ export default function ProfilePicture({ name, label, endpoint, banner = false }
       </div> : <label className="block">New {label.toLowerCase()} (up to 5 MB){chooser}</label>}
       {invalid && <p role="alert" className="problem">{invalid}</p>}
       {preview && failed === preview && <p role="alert" className="problem">This image cannot be previewed. Choose another file.</p>}
+      {user[name] && !preview && <button type="button" className="btn danger" disabled={action.pending}
+        onClick={() => {
+          if (!window.confirm("Remove your " + label.toLowerCase() + "?")) return;
+          action.run(async () => {
+            const { data } = await api.delete("/users/" + endpoint);
+            reset();
+            login(data.data);
+            toast(label + " removed");
+          });
+        }}>Remove {label.toLowerCase()}</button>}
       <ActionError action={action} />
       {(!banner || preview) && <div className="row">
         <button className="btn" disabled={!preview || failed === preview || action.pending}>{action.pending ? "Uploading…" : "Update " + label.toLowerCase()}</button>

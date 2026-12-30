@@ -8,17 +8,20 @@ The viewer never writes history as a guest. Signed-in viewers use a separate sam
 
 | POST action | Payload in addition to action |
 |---|---|
-| register | username and password, optional channelName and coverImage. Registration returns 201. Any channel starts private. |
+| register | username and password, optional channelName, avatar and coverImage. Registration returns 201. Any channel starts private. |
 | login | username and password. Creates a seven-day session. |
-| channel | account, version (null for creation), channelName, published (boolean) and optional coverImage. A stale version returns 409. |
+| channel | account, version (null for creation), channelName, published (boolean) and optional avatar and coverImage. A stale version returns 409. |
 | played, save, remove | account name to detect a stale client, plus id such as original-spiral or yt followed by a colon and an 11-character video ID. |
+| like, unlike | account and video id. Up to 100 likes. |
+| subscribe, unsubscribe | account and id. Use a published viewer username, ss:motion or yt: followed by a YouTube channel ID. Up to 100 follows within StreamSphere. |
+| create-list, delete-list, add-item, remove-item | account, list name up to 48 characters and video id for item operations. Up to 20 private playlists, each with 100 videos. |
 | clear-history, logout | account name. Logout invalidates the current session. |
 
 The two lists each hold up to 100 IDs. The first-party library does not persist YouTube titles or thumbnails. An item outside the latest feed can appear with its video ID.
 
-The browser crops a JPG, PNG or WebP up to 5 MiB to a 1600 × 400 JPEG data URL. The service validates and re-encodes it to a WebP of at most 96 KiB. Omit coverImage to keep it or send null to remove it. The user's channel and version are included on sign-in, session read and channel save. Library mutations may omit the channel.
+The browser crops a JPG, PNG or WebP up to 5 MiB to a JPEG data URL. The server checks 1600 × 400 covers and 400 × 400 avatars and re-encodes them as WebP up to 96 and 32 KiB respectively. Omit an image to keep it or send null to remove it. New uploads use authenticated Cloudinary delivery and a private display copy. The user's channel and version are included on sign-in, session read and channel save. Library mutations may omit the channel.
 
-`GET /api/library?channel=<username>` uses the same X-StreamSphere header. It returns only username, name and coverImage for a published profile. Private, missing and blocked profiles return 404. The owner can unpublish by saving with published set to false.
+`GET /api/library?channel=<username>` uses the same X-StreamSphere header. It returns only username, name, coverImage and optional avatar for a published profile. Private, missing and blocked profiles return 404. The owner can unpublish by saving with published set to false.
 
 ## Full application
 
@@ -38,7 +41,7 @@ The production-mode staging process checks the exact server-only X-StreamSphere-
 
 | Method and path | Input and result |
 |---|---|
-| POST /users/register | Multipart fullname, username, email, password, avatar, optional coverImage. 201 profile, then log in. |
+| POST /users/register | Multipart fullname, username, email, password, optional avatar and optional coverImage. 201 profile, then log in. |
 | POST /users/login | Email or username plus password. 200 flat profile and HTTP-only cookies. |
 | GET /users/current-user | Current profile or 401. |
 | POST /users/refresh-token | Rotate matching refresh cookie and return cookies. Invalid or reused credentials return 401. |
@@ -46,6 +49,7 @@ The production-mode staging process checks the exact server-only X-StreamSphere-
 | POST /users/change-password | oldPassword and newPassword. Sign in again on success. |
 | PATCH /users/update-account-details | fullname and email. |
 | PATCH /users/update-avatar or /users/update-cover-image | Multipart avatar or coverImage. |
+| DELETE /users/update-avatar or /users/update-cover-image | Authenticated owner only. Clears the image and queues the old asset for cleanup. |
 | GET /users/channel-profile/:username | Public profile, follower counts and viewer-specific isSubscribed. |
 | GET /users/watch-history | Current user's recent published videos, newest first. |
 

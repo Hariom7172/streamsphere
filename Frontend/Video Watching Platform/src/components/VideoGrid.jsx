@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { Film } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -19,7 +20,7 @@ export default function VideoGrid({ videos, empty = "No videos here yet.", actio
           <h3 className="mt-3 font-semibold line-clamp-2 group-hover:underline">{video.title}</h3>
         </Link>
         <div className="row muted">
-          {video.owner ? <Link className="row hover:underline" to={"/channel/" + encodeURIComponent(video.owner.username)}>{video.owner.avatar && <img alt="" className="size-7 rounded-full object-cover" loading="lazy" src={video.owner.avatar} />}@{video.owner.username}</Link> : video.channelTitle}
+          {video.owner ? <Link className="row hover:underline" to={"/channel/" + encodeURIComponent(video.owner.username)}><Avatar src={video.owner.avatar} size={28} />@{video.owner.username}</Link> : video.channelTitle}
           {video.source === "original" ? <span>Motion Lab · {video.category}</span> : video.source === "youtube" ?
             <span>YouTube{video.category && " · " + video.category}{video.definition && " · " + video.definition.toUpperCase()}</span> : <span>{video.views} views</span>}
           {video.createdAt && <time dateTime={video.createdAt}>{new Date(video.createdAt).toLocaleDateString()}</time>}

@@ -1,4 +1,6 @@
-# StreamSphere · 30 December 2026
+# StreamSphere · 31 December 2026
+
+Public navigation now separates guest browsing from personal pages. The profile menu, subscriptions, likes, playlists, Studio, optional avatars and authenticated Cloudinary image changes are included. Local browser checks passed the new account, collection and image flows on desktop and Pixel 7 emulation. The protected creator app supports optional avatars and owner-only removal of both profile images.
 
 Registration accepts a channel name and an optional cover with crop preview. Existing viewer accounts can create a profile under My Channel. Profiles start private. Owners can replace or remove a cover, share a public link and unpublish. Local tests cover unsafe file rejection, stale edits, restricted access, visibility and mobile layout.
 
