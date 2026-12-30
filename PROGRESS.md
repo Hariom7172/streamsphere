@@ -1,5 +1,7 @@
 # StreamSphere · 31 December 2026
 
+Removed the Motion Lab shortcut from the public desktop sidebar and mobile drawer. Explore retains the Motion Lab category and all 12 lessons. Existing collection and watch links are unchanged.
+
 Public navigation now separates guest browsing from personal pages. The profile menu, subscriptions, likes, playlists, Studio, optional avatars and authenticated Cloudinary image changes are included. Local browser checks passed the new account, collection and image flows on desktop and Pixel 7 emulation. The protected creator app supports optional avatars and owner-only removal of both profile images.
 
 Registration accepts a channel name and an optional cover with crop preview. Existing viewer accounts can create a profile under My Channel. Profiles start private. Owners can replace or remove a cover, share a public link and unpublish. Local tests cover unsafe file rejection, stale edits, restricted access, visibility and mobile layout.

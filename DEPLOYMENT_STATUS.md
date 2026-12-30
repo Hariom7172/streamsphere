@@ -1,5 +1,10 @@
 # StreamSphere deployment checkpoint
 
+## Navigation cleanup · 31 December 2026
+
+- Vercel promoted `streamsphere-watch-2fhikq2xx-hariom-0a53.vercel.app` to [StreamSphere](https://streamsphere-watch.vercel.app/). Removed the Motion Lab shortcut from the public sidebar and mobile drawer. [Explore](https://streamsphere-watch.vercel.app/explore?category=Motion+Lab) and [existing links](https://streamsphere-watch.vercel.app/motion-lab) retain all 12 originals.
+- Local lint, eight frontend tests, the viewer build and Chrome regression passed, including the new menu and collection checks. The protected creator app and Render API do not use this menu and were unchanged.
+
 ## Navigation and creator images · 31 December 2026
 
 - Vercel promoted `streamsphere-watch-mfm14ryok-hariom-0a53.vercel.app` to [StreamSphere](https://streamsphere-watch.vercel.app/). The prior viewer build below remains the rollback target. Keep the private store and authenticated media intact.

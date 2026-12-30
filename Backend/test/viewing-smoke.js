@@ -77,6 +77,7 @@ try {
   await tab.locator("header").getByRole("link", { name: "Register" }).waitFor();
   assert.equal(await tab.locator('aside a[href="/login"],dialog a[href="/register"],aside a[href="/register"],dialog a[href="/login"]').count(),0);
   await tab.getByRole("button",{name:"Toggle navigation"}).click();
+  assert.equal(await tab.locator('aside a[href="/motion-lab"],dialog a[href="/motion-lab"]').count(), 0);
   for (const name of ["Home","Explore","Subscriptions","Watch Later","Watch History","Liked Videos","Playlists","Creator Studio"]) {
     await tab.getByRole("dialog").getByRole("link",{name,exact:true}).waitFor();
   }
@@ -142,6 +143,16 @@ try {
   await lessons.nth(11).waitFor();
   assert.equal(await lessons.count(), 12);
   console.log("Guest catalog, thumbnails, widths, search, reset, themes and category filtering passed");
+  await tab.locator("aside").getByRole("link", {name:"Explore",exact:true}).click();
+  await tab.waitForURL(origin + "/explore");
+  await button("Motion Lab").click();
+  await tab.getByRole("button", {name:"Motion Lab",exact:true,pressed:true}).waitFor();
+  assert.equal(await external.count(),0);
+  assert.deepEqual(await lessons.evaluateAll(items => items.map(item => item.getAttribute("href"))), links);
+  await visit("/motion-lab");
+  await lessons.nth(11).waitFor();
+  assert.equal(await lessons.count(),12);
+  console.log("Motion Lab absent from both menus and all 12 originals available via Explore and direct link");
   let count = 0;
   for (const path of links) {
     if (count === 6) await tab.setViewportSize({width:360,height:800});

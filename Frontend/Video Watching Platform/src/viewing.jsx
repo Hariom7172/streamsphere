@@ -178,7 +178,6 @@ export default function Viewer() {
     ["Library", ["/watch-later", Bookmark, "Watch Later"], ["/history", History, "Watch History"],
       ["/liked-videos", ThumbsUp, "Liked Videos"], ["/playlists", ListVideo, "Playlists"]],
     ["Create", ["/studio", Clapperboard, "Creator Studio"]],
-    ["Originals", ["/motion-lab", Play, "Motion Lab"]],
   ];
   const [light, setLight] = useState(false);
   useEffect(() => {
