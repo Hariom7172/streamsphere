@@ -4,6 +4,7 @@ import { randomUUID, createHmac } from "node:crypto";
 import { fixture, png } from "./fixture.js";
 import { fetchYouTube, youtubeService } from "../src/services/youtube.js";
 import { publicFeed } from "../api/discover.js";
+import { publicSearch } from "../api/search.js";
 import { Payment, PaymentEvent } from "../src/models/payment.model.js";
 import { entitled, reconcileDue, settings } from "../src/services/razorpay.js";
 
@@ -40,6 +41,39 @@ test("guest feed rejects user input, merges parallel reads and bounds stale resu
   assert.equal(failure.status, 503);
   assert.equal(failure.headers["Cache-Control"], "no-store");
   assert(!JSON.stringify(failure).includes("private"));
+});
+
+test("viewer searches titles and resolves videos outside the feed with bounded inputs", async () => {
+  let now = 0;
+  const calls = [];
+  const handler = publicSearch(async input => {
+    calls.push(input);
+    if (input.query === "offline") throw new Error("private details");
+    if (input.query === "quota") return { unavailable:true };
+    return {items:input.id ? [{_id:input.id}] : [],next:"hidden"};
+  }, () => now);
+  const headers = {"x-streamsphere":"1","sec-fetch-site":"same-origin"};
+  async function ask(params, method="GET", requestHeaders=headers) {
+    const res = { setHeader() {}, end(text) { this.body=JSON.parse(text); } };
+    await handler({url:"/api/search?"+params,method,headers:requestHeaders},res);
+    return res;
+  }
+  assert.equal((await ask("q=test","POST")).statusCode,405);
+  assert.equal((await ask("q=test","GET",{})).statusCode,403);
+  assert.equal((await ask("q=test","GET",{...headers,"sec-fetch-site":"cross-site"})).statusCode,403);
+  for (const input of ["q=", "q=%20", "q=a&q=b","q=a&id=abcdefghijk","token=abc","id=123","q="+"x".repeat(101)]) {
+    assert.equal((await ask(input)).statusCode,400);
+  }
+  assert.equal(calls.length,0);
+  assert.deepEqual((await ask("q="+encodeURIComponent("  फिल्म  & Trailer "))).body,{items:[]});
+  assert.deepEqual((await ask("id=abcdefghijk")).body,{items:[{_id:"abcdefghijk"}]});
+  assert.deepEqual(calls,[{query:"फिल्म & Trailer"},{id:"abcdefghijk"}]);
+  assert.equal((await ask("q=quota")).statusCode,503);
+  assert.equal((await ask("q=offline")).body.error,"YouTube search is temporarily unavailable.");
+  for (let i=0;i<9;i++) assert.equal((await ask("q=test")).statusCode,200);
+  assert.equal((await ask("q=test")).statusCode,429);
+  now=61000;
+  assert.equal((await ask("q=test")).statusCode,200);
 });
 
 test("discovery transport refuses foreign hosts and other Google services before making requests", () => {

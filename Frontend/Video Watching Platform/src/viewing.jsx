@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Bookmark, Clapperboard, History, Home, Compass, ListVideo, ThumbsUp, Users, Menu, Moon, Play, Search, Sun, X } from "lucide-react";
 import mark from "../public/mark.svg";
 import VideoGrid from "./components/VideoGrid";
@@ -17,7 +17,7 @@ import "./index.css";
 
 const info = {
   about: ["About StreamSphere", "Browse public YouTube videos selected for India and explore Motion Lab, our collection of twelve silent visual lessons on motion, sound and geometry."],
-  privacy: ["Privacy", "StreamSphere uses YouTube API Services. Search runs in your browser. We save no guest watch history. Viewer accounts use a username, a salted password hash, session records and private lists in Vercel storage. Watch Later holds up to 100, 250 or 500 video IDs depending on your plan. History holds up to 100 recent IDs. If you preview a plan we store its name and expiry with your account. The sign-in cookie lasts up to seven days. Clear your history or remove saved videos from your library. Contact us for account deletion. Vercel processes requests including IP address, category and video links. Loading thumbnails and the embedded player sends connection and device information to Google. YouTube may use cookies or device storage and process playback activity under its own privacy policy."],
+  privacy: ["Privacy", "StreamSphere uses YouTube API Services. Typing filters the current collection locally. When you submit a search, the title appears in the page URL and is sent through our server to YouTube. Video links may also request details from YouTube by ID. We save no guest watch history. Viewer accounts use a username, a salted password hash, session records and private lists in Vercel storage. Watch Later holds up to 100, 250 or 500 video IDs depending on your plan. History holds up to 100 recent IDs. If you preview a plan we store its name and expiry with your account. The sign-in cookie lasts up to seven days. Clear your history or remove saved videos from your library. Contact us for account deletion. Vercel processes requests including IP address, category and video links. Loading thumbnails and the embedded player sends connection and device information to Google. YouTube may use cookies or device storage and process playback activity under its own privacy policy."],
   terms: ["Terms of use", "You can watch for free and share links. YouTube videos belong to their respective owners. By using the YouTube features you agree to be bound by the YouTube Terms of Service. Contact the operator for permission to republish a Motion Lab video."],
   copyright: ["Copyright reporting", "To report a copyright concern, email the link to the lesson, identify the work involved and explain your connection to it. Include a reply address so the operator can follow up."],
   contact: ["Contact", "For support, feedback, accessibility, grievances or business inquiries, email the operator. Include the lesson title for playback issues. Please leave out passwords and other private information."],
@@ -44,48 +44,109 @@ function useFeed() {
     <p role="alert">YouTube is temporarily unavailable. <button className="link" onClick={() => {
       setFeed(null); retry(value => value + 1);
     }}>Retry YouTube</button></p> : null;
-  return { items: feed || [], status };
+  return { items: feed || [], status, loading: feed === null };
 }
 
 const videoKey = video => video.source === "youtube" ? "yt:" + video._id : video._id;
 const saveButton = video => <SaveVideo id={videoKey(video)} />;
 
-function Catalog({ motion = false, explore = false }) {
+function useLookup(params) {
+  const [result, setResult] = useState(null);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!params) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 16000);
+    let active = true;
+    fetch("/api/search?" + params, {
+      credentials: "omit", signal: controller.signal, headers: { "X-StreamSphere": "1" },
+    }).then(async response => {
+      if (!response.ok) {
+        if (response.status === 429) throw new Error("Try again in a minute.");
+        throw new Error();
+      }
+      const { items } = await response.json();
+      if (!Array.isArray(items)) throw new Error();
+      if (active) setResult({ params, items });
+    }).catch(error => {
+      if (active) setResult({ params, error: error.message === "Try again in a minute." ?
+        "Search limit reached. Try again in a minute." : "YouTube search is temporarily unavailable." });
+    }).finally(() => clearTimeout(timer));
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
+  }, [params, attempt]);
+  if (!params) return {};
+  if (result?.params !== params) return { status: <p role="status">Searching YouTube…</p> };
+  if (result.error) return { status: <p role="alert">{result.error} <button className="link"
+    onClick={() => { setResult(null); retry(n => n + 1); }}>Retry search</button></p> };
+  return { items: result.items };
+}
+
+function Catalog(props) {
+  const [params] = useSearchParams();
+  const { key } = useLocation();
+  const submitted = (params.get("q") || "").trim().slice(0, 100);
+  return <Collection key={submitted ? key : ""} {...props} submitted={submitted} />;
+}
+
+function Collection({ motion = false, explore = false, submitted }) {
   const { user } = useAuth();
-  const { items, status } = useFeed();
+  const { items, status: feedStatus } = useFeed();
+  const navigate = useNavigate();
   const topics = ["All", ...new Set([...items, ...originals].map(video => video.category)), "Motion Lab"];
   const [params, setParams] = useSearchParams();
   const selected = params.get("category");
   const active = motion ? "Motion Lab" : topics.includes(selected) ? selected : "All";
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(submitted);
   const [limit, setLimit] = useState(18);
+  const searching = !!submitted && query.trim() === submitted;
+  const remote = useLookup(searching ? new URLSearchParams({ q: submitted }).toString() : "");
+  const status = searching ? remote.status : active === "Motion Lab" ? null : feedStatus;
+  function clearSearch() {
+    setLimit(18);
+    setQuery("");
+    if (submitted) setParams({}, { replace: true });
+  }
+  function submit(event) {
+    event.preventDefault();
+    const text = query.trim();
+    if (!text) return clearSearch();
+    setLimit(18);
+    navigate("/explore?" + new URLSearchParams({ q: text }));
+  }
   const words = query.trim().toLowerCase().split(/\s+/);
   const matches = item => {
     const text = [item.title, item.category, item.channelTitle, item.description].join(" ").toLowerCase();
     return words.every(word => text.includes(word));
   };
   const videos = originals.filter(item => (active === "All" || active === "Motion Lab" || item.category === active) && matches(item));
-  const youtube = items.filter(item => (active === "All" || item.category === active) && matches(item));
+  const local = items.filter(item => (active === "All" || item.category === active) && matches(item));
+  const youtube = remote.items ? [...remote.items, ...local.filter(item => !remote.items.some(hit => hit._id === item._id))] : local;
   return <div className="space-y-6">
     <div className="space-y-3">
       <div className="row justify-between">
-        <div><p className="eyebrow mb-2">{motion ? "StreamSphere Originals" : explore ? "Find a new topic" : "Featured collections"}</p><h1>{motion ? "Motion Lab" : explore ? "Explore by category" : "Explore videos"}</h1></div>
-        <div role="search" className="flex items-center gap-2 rounded-xl border border-[var(--edge)] bg-[var(--surface)] px-3 w-full sm:w-80">
-          <Search size={18} aria-hidden="true" />
-          <input type="search" value={query} onChange={event => { setLimit(18); setQuery(event.target.value); }}
-            className="py-3 w-full min-w-0" aria-label="Search videos" placeholder="Search this collection" />
-          {query && <button aria-label="Clear search" onClick={() => setQuery("")} className="icon"><X size={16} /></button>}
-        </div>
+        <div><p className="eyebrow mb-2">{searching ? "Search results" : motion ? "StreamSphere Originals" : explore ? "Find a new topic" : "Featured collections"}</p>
+          <h1>{searching ? submitted : motion ? "Motion Lab" : explore ? "Explore by category" : "Explore videos"}</h1></div>
+        <form role="search" onSubmit={submit} className="catalog-search">
+          <input type="search" value={query} maxLength={100} enterKeyHint="search"
+            onChange={event => {
+              setLimit(18);
+              if (!event.target.value) clearSearch();
+              else setQuery(event.target.value);
+            }}
+            aria-label="Search videos" placeholder="Search videos and movies" />
+          {query && <button type="button" aria-label="Clear search" onClick={clearSearch} className="icon"><X size={16} /></button>}
+          <button type="submit" className="btn" aria-label="Submit search" title="Search YouTube"><Search size={19} /></button>
+        </form>
       </div>
       {!motion && <div className={explore ? "chips topics-wrap" : "chips"} role="group" aria-label="Browse by category">
         {topics.map(topic => <button className={"btn shrink-0 rounded-full " + (topic === active ? "" : "secondary")}
           key={topic} aria-pressed={topic === active}
           onClick={() => { setLimit(18); setParams(topic === "All" ? {} : { category: topic }); }}>{topic}</button>)}
       </div>}
-      {active !== "Motion Lab" && status}
+      {status}
     </div>
     {!!youtube.length && <section className="space-y-4">
-      <h2>From YouTube · India</h2>
+      <h2>{searching && !remote.items?.length ? "Matches in the current collection" : "From YouTube · India"}</h2>
       <VideoGrid videos={youtube.slice(0, limit)} actions={user && saveButton} />
       {youtube.length > limit && <button className="btn secondary" onClick={() => setLimit(limit + 18)}>More from YouTube</button>}
     </section>}
@@ -96,8 +157,8 @@ function Catalog({ motion = false, explore = false }) {
       </div>
       <VideoGrid videos={videos} actions={user && saveButton} />
     </section>}
-    {!videos.length && !youtube.length && <div className="space-y-4">
-      {!status && <p role="status">No matching videos. Try another title or topic.</p>}
+    {!videos.length && !youtube.length && !status && <div className="space-y-4">
+      <p role="status">{searching ? "No playable matches. Try another title or spelling." : query.trim() ? "Press Enter or use the search button to search YouTube." : "No matching videos. Try another title or topic."}</p>
       <button className="btn" onClick={() => { setLimit(18); setQuery(""); setParams({}); }}>Show all videos</button>
     </div>}
   </div>;
@@ -125,12 +186,15 @@ function GuestWatch() {
   const key = "yt:" + id;
   const onPlay = useRecordPlay(key);
   const { later, history, liked = [], playlists = [] } = useAuth();
-  const { items, status } = useFeed();
-  const video = items.find(item => item._id === id) ||
-    ((later.includes(key) || history.includes(key) || liked.includes(key) || playlists.some(list => list.videos.includes(key))) && externalCard(id));
+  const { items, status: feedStatus, loading } = useFeed();
+  const listed = items.find(item => item._id === id);
+  const lookup = useLookup(!loading && !listed && /^[\w-]{11}$/.test(id) ? "id=" + encodeURIComponent(id) : "");
+  const status = loading ? feedStatus : lookup.status;
+  const video = listed || lookup.items?.[0] ||
+    (!lookup.items && (later.includes(key) || history.includes(key) || liked.includes(key) || playlists.some(list => list.videos.includes(key))) && externalCard(id));
   if (video) return <YouTubePlayer video={video} onPlay={onPlay} actions={<WatchActions id={key} video={video} />} />;
   return <section className="space-y-4"><h1>Watch on YouTube</h1>
-    {status || <p>This video is no longer in the collection.</p>}
+    {status || <p>This video is unavailable for embedded playback.</p>}
     {/^[\w-]{11}$/.test(id) && <a className="link" href={"https://www.youtube.com/watch?v=" + id}>Open on YouTube</a>}
   </section>;
 }

@@ -2,7 +2,9 @@
 
 ## Public viewing site
 
-`GET /api/discover` on streamsphere-watch returns a shared JSON catalog with `items` and a millisecond `timestamp`. No credentials, parameters or user data are needed. Extra parameters return 400, other methods return 405 in the handler, and unavailable discovery returns 503. Search runs locally within the returned collection. Opening a video page does not record a play.
+`GET /api/search?q=<title>` accepts one submitted title (1–100 characters). `GET /api/search?id=<videoId>` resolves one 11-character YouTube video ID for links outside the current feed. The browser sends X-StreamSphere set to 1 without cookies. The server returns `items` containing eligible public embeddable videos, or an empty list when there are no matches. Extra parameters are rejected. Errors include 400 for invalid input, 403 for missing headers or cross-site requests, 429 for throttling and 503 for provider failure. The viewer supports shareable results at `/explore?q=<title>`.
+
+`GET /api/discover` on streamsphere-watch returns a shared JSON catalog with `items` and a millisecond `timestamp`. No credentials, parameters or user data are needed. Extra parameters return 400, other methods return 405 in the handler, and unavailable discovery returns 503. Typing filters the collection locally. Opening a video page does not record a play.
 
 The viewer never writes history as a guest. Signed-in viewers use a separate same-origin `/api/library` service. GET returns `user`, `history` and `later`. Anonymous reads return a null user and empty arrays. All calls require X-StreamSphere set to 1 and private responses use no-store. POST requires the canonical origin and JSON. The server derives ownership from an opaque HTTP-only session cookie.
 

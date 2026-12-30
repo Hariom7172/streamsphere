@@ -1,5 +1,13 @@
 # StreamSphere deployment checkpoint
 
+## Title search · 31 December 2026
+
+- Live Chrome verification returned 18 results each for desktop Enter and the mobile-width submit button. A result outside the feed opened and reloaded. Back restored the query and Clear restored browsing. The first player probe did not find the button. The official player subsequently advanced beyond seven seconds for both the trailer and Chandrayaan 3 landing. A separate guest regression timed out on a homepage reload once and passed on rerun with resource diagnostics and a longer hosted timeout.
+
+- Vercel promoted `streamsphere-watch-j5i1rs8kc-hariom-0a53.vercel.app` to [StreamSphere](https://streamsphere-watch.vercel.app/). [Explore](https://streamsphere-watch.vercel.app/explore) supports submitted searches and shareable links. The previous viewer release below remains the rollback target.
+- Reproduced the old behavior on the public site. Enter produced zero API calls for a title outside the feed. The new viewer uses `/api/search` on submit and for watch links outside the current collection. The fixed homepage feed stays independent. YouTube quota, regional and embedding restrictions apply.
+- Local checks passed lint, both builds, 8 frontend and 15 targeted backend tests. Chrome covered Unicode input, Enter, the search button, empty results, category reset, Back, direct watch reload, Clear and the existing account journey. Staged search returned 18 results for [Interstellar official trailer](https://streamsphere-watch.vercel.app/explore?q=Interstellar+official+trailer) and verified the detail request.
+
 ## Membership previews and sidebar · 31 December 2026
 
 - Vercel promoted `streamsphere-watch-bw2tr5voc-hariom-0a53.vercel.app` to [StreamSphere](https://streamsphere-watch.vercel.app/). [Membership plans](https://streamsphere-watch.vercel.app/plans) shows Free, Plus (₹39/month) and Pro (₹79/month). Prices are indicative. Preview access lasts 30 days without payment or automatic renewal. The preceding viewer build below is the rollback target.

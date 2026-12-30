@@ -49,9 +49,9 @@ const config = {
     .map(path => ({ source: "/" + path, destination: "/index.html" })),
 };
 await writeFile(new URL("../vercel.json", root), JSON.stringify(config, null, 2));
-// Only discovery and the isolated private library belong in this deployment.
+// Only public discovery, search and the isolated private library belong here.
 const backend = new URL("../../../Backend/", import.meta.url);
-for (const path of ["api/discover.js", "src/services/youtube.js", "src/utils/field.js", "src/utils/ApiError.js"]) {
+for (const path of ["api/discover.js", "api/search.js", "src/services/youtube.js", "src/utils/field.js", "src/utils/ApiError.js"]) {
   const output = new URL("../" + path, root);
   await mkdir(new URL("./", output), { recursive: true });
   await copyFile(new URL(path, backend), output);

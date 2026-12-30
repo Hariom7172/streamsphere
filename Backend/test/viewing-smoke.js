@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { memoryStore } from "./viewer-store.js";
 import { libraryHandler } from "../viewer/library.js";
 import { viewerJourney } from "./viewer-journey.js";
+import { publicSearch } from "../api/search.js";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -23,6 +24,11 @@ if (target) {
   const config = JSON.parse(await readFile(new URL("../vercel.json", root)));
   assert.equal(config.outputDirectory, "public");
   const app = express();
+  app.get("/api/search", publicSearch(async ({query,id}) => {
+    const found = { _id:"vTest123456", source:"youtube", title:"A movie outside the catalog",
+      channelTitle:"Film studio", thumbnail:"https://i.ytimg.com/vi/vTest123456/mqdefault.jpg" };
+    return {items:query === "फिल्म & trailer" || id === found._id ? [found] : []};
+  }));
   app.get("/api/discover", (req,res) => res.json({ items: Array.from({ length: 20 }, (_, i) => ({
     _id: String(i).padStart(11, "0"), source: "youtube", category: ["Music","Action","Entertainment","Sports","Gaming"][i % 5],
     title: "Fixture " + i, channelTitle: "Guest channel", thumbnail: "https://i.ytimg.com/vi/sample/mqdefault.jpg",
@@ -51,17 +57,25 @@ try {
     process.exit(0);
   }
   const tab = await browser.newPage({ baseURL: origin, viewport: { width: 360, height: 800 } });
-  tab.setDefaultTimeout(30000);
+  tab.setDefaultTimeout(target ? 60000 : 30000);
   const problems = [];
   await tab.route("https://www.youtube-nocookie.com/**", route => route.fulfill({ contentType: "text/html", body: "Player fixture" }));
   if (!target) await tab.route("https://i.ytimg.com/**", route => route.fulfill({
     contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"/>',
   }));
-  tab.on("pageerror", () => problems.push("uncaught exception"));
+  tab.on("pageerror", error => {
+    console.error("Viewer page error", error.name);
+    problems.push("uncaught exception");
+  });
+  tab.on("requestfailed", request => {
+    if (new URL(request.url()).origin === origin && ["document","script","stylesheet"].includes(request.resourceType())) {
+      console.error("Viewer resource failed", request.resourceType(), request.failure()?.errorText);
+    }
+  });
   tab.on("request", request => {
     const url = new URL(request.url());
     if (url.origin === "https://i.ytimg.com" || url.origin === "https://www.youtube-nocookie.com") return;
-    if (url.protocol !== "data:" && (url.origin !== origin || (url.pathname.startsWith("/api/") && !["/api/discover","/api/library"].includes(url.pathname)))) problems.push("unexpected network access");
+    if (url.protocol !== "data:" && (url.origin !== origin || (url.pathname.startsWith("/api/") && !["/api/discover","/api/library","/api/search"].includes(url.pathname)))) problems.push("unexpected network access");
   });
   tab.on("response", r => { if (r.status() >= 400) problems.push("HTTP " + r.status()); });
   const visit = async path => {
@@ -130,6 +144,38 @@ try {
   await visit("/");
   await external.nth(17).waitFor();
   console.log("Guest discovery, five categories, more results, direct embed route and no local history passed");
+  if (!target) {
+    const queries = [];
+    tab.on("request", request => {
+      const url = new URL(request.url());
+      if (url.pathname === "/api/search") queries.push(url.searchParams.get("q") || url.searchParams.get("id"));
+    });
+    const box = tab.getByRole("searchbox");
+    await button("Gaming").click();
+    await box.fill("फिल्म & trailer");
+    assert.equal(queries.length,0);
+    await box.press("Enter");
+    await tab.waitForURL(url => url.pathname === "/explore" && url.searchParams.get("q") === "फिल्म & trailer");
+    await external.first().waitFor();
+    assert.deepEqual(queries,["फिल्म & trailer"]);
+    assert.equal(await external.first().getAttribute("href"),"/youtube/vTest123456");
+    await external.first().click();
+    await tab.locator("iframe").waitFor();
+    await tab.reload();
+    await tab.getByRole("heading",{name:"A movie outside the catalog"}).waitFor();
+    assert((await tab.locator("iframe").getAttribute("src")).includes("/embed/vTest123456?"));
+    await tab.goBack();
+    await external.first().waitFor();
+    assert.equal(await box.inputValue(),"फिल्म & trailer");
+    await box.fill("nothing here");
+    await button("Submit search").click();
+    await tab.getByText(/No playable matches/).waitFor();
+    await button("Clear search").click();
+    await external.nth(17).waitFor();
+    assert.equal(await box.inputValue(),"");
+    await visit("/");
+    console.log("Title submit, button, Unicode, category reset, empty state, watch reload, Back and clear passed");
+  }
   const lessons = tab.locator('.video-card a[href^="/watch/original-"]');
   await lessons.first().waitFor();
   const links = await lessons.evaluateAll(items => items.map(item => item.getAttribute("href")));
