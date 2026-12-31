@@ -159,7 +159,7 @@ function ChannelEditor({ user }) {
     setEditing(edit);
   }
   return <section className="max-w-5xl mx-auto space-y-5">
-    <p className="eyebrow">My Channel</p>
+    <div className="row justify-between"><p className="eyebrow">My Channel</p><Link className="link" to="/plans">Free plan</Link></div>
     {channel && !editing && <Banner channel={channel} username={username} />}
     {status && <p role="status">{status}</p>}
     {editing ? <form className="panel grid gap-5 max-w-2xl mx-auto" onSubmit={save}>

@@ -266,3 +266,17 @@ html:has(.drawer[open]) { overflow:hidden }
   .account { width:min(265px,88vw) }
   .portrait-picker > span { justify-content:center }
 }
+.plan-card { overflow:hidden; transition:box-shadow .2s ease }
+.plan-card::before { content:""; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,transparent,var(--tone),transparent) }
+.plan-card li svg,.plan-note svg { flex:none }
+.plan-details { background:var(--surface); border:1px solid var(--edge); border-radius:20px; padding:clamp(16px,3vw,30px) }
+.plan-details h2 { margin-bottom:12px; font-size:1.2rem }
+.plan-details dl div { display:grid; grid-template-columns:minmax(185px,25%) 1fr; gap:6px; border-top:1px solid var(--edge); padding:14px 0; font-size:.94rem }
+.plan-details dl div:last-child { padding-bottom:0 }
+.plan-details dt { display:flex; gap:10px; align-items:center; font-weight:600 }
+.plan-details dt svg { color:var(--accent) }
+.plan-details dd { color:var(--soft) }
+@media (max-width:640px) {
+  .plan-details dl div { grid-template-columns:1fr }
+  .plan-details dd { padding-left:28px }
+}

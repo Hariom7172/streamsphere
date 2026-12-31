@@ -1,3 +1,4 @@
+import { termDays } from "../../viewer/plans.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ApiError } from "../utils/ApiError.js";
 import { Payment } from "../models/payment.model.js";
@@ -54,12 +55,14 @@ export async function reconcile(order, paymentId, call = gateway) {
   }
   const update = { checkedAt: new Date() };
   if (payment) {
-    if (payment.order_id !== order.orderId || payment.amount !== order.amount || payment.currency !== "INR" ||
+    if (typeof payment.id !== "string" || payment.order_id !== order.orderId || payment.amount !== order.amount || payment.currency !== "INR" ||
       !paymentPattern.test(payment.id)) throw new ApiError(409, "Payment mismatch");
     if (payment.status === "refunded" || payment.amount_refunded > 0 || payment.refund_status) {
       Object.assign(update, { state: "refunded", paymentId: payment.id, open: false });
     } else if (payment.status === "captured" && payment.captured === true && Number.isSafeInteger(payment.created_at)) {
-      const expiresAt = new Date(payment.created_at * 1000 + 30 * 86400000);
+      const paidAt = payment.created_at * 1000;
+      if (paidAt <= 0 || paidAt > Date.now() + 60000) throw new ApiError(409, "Invalid payment time");
+      const expiresAt = order.expiresAt || new Date(paidAt + termDays * 86400000);
       const active = expiresAt > new Date();
       Object.assign(update, { state: active ? "captured" : "expired", paymentId: payment.id, expiresAt, open: active });
     } else if (payment.status === "failed") update.state = "failed";
@@ -67,6 +70,7 @@ export async function reconcile(order, paymentId, call = gateway) {
   // Prevent concurrent late failures from demoting a captured payment, or a stale capture undoing a refund.
   const filter = { _id: order._id, open: true };
   if (payment) filter.$or = [{ paymentId: { $exists: false } }, { paymentId: payment.id }];
+  if (update.state === "captured" && !order.expiresAt) filter.state = { $ne: "captured" };
   if (update.state === "failed") filter.state = { $ne: "captured" };
   return await Payment.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" }) ||
     Payment.findById(order._id);

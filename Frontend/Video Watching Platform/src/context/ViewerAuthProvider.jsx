@@ -64,18 +64,6 @@ export default function ViewerAuthProvider({ children }) {
     return () => clearTimeout(timer);
   }, [notice]);
   const username = profile?.user?.username;
-  const expires = profile?.preview?.endsAt;
-  useEffect(() => {
-    if (!expires) return;
-    let timer;
-    function refreshPlan() {
-      const remaining = expires - Date.now();
-      if (remaining > 0) timer = setTimeout(refreshPlan, Math.min(remaining, 86400000));
-      else request().catch(() => setNotice("Reload to refresh your plan."));
-    }
-    refreshPlan();
-    return () => clearTimeout(timer);
-  }, [expires, request]);
   const update = useCallback(async (action, id, list) => {
     try {
       await request({ action, id, list, account: username });

@@ -2,7 +2,7 @@
 
 [Search videos and movie trailers](https://streamsphere-watch.vercel.app/explore) · Typing filters the current collection. Press Enter or use the search button to find public YouTube videos outside the feed. [Try a movie title](https://streamsphere-watch.vercel.app/explore?q=Interstellar+official+trailer). Results depend on availability in India and permission to embed.
 
-[Compare membership plans](https://streamsphere-watch.vercel.app/plans) · Free, Plus (₹39/month) and Pro (₹79/month). The two prices are indicative during the free 30-day preview. Watching and channel subscriptions stay free. No card or automatic renewal.
+[Compare membership plans](https://streamsphere-watch.vercel.app/plans). Public accounts start on Free without a card. Paid checkout stays closed. The protected creator app offers allowlisted Razorpay test passes for 30 days. Plus (₹39) exports up to 25 published videos by views and Pro (₹79) exports up to 100. Passes expire without recurring debit. A new term requires a new verified payment. Public viewer accounts and protected creator accounts are separate.
 
 Add an optional channel name, avatar and cover during [registration](https://streamsphere-watch.vercel.app/register), or open [My Channel](https://streamsphere-watch.vercel.app/channel) after login. Preview the crop before saving. To share, choose **Edit channel → Make my channel public → Save channel → Copy link**. The top-right profile menu also opens Creator Studio. Your watch history, saved videos, subscriptions, likes and playlists stay private. Subscriptions follow channels within StreamSphere.
 

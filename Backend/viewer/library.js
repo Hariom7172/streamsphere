@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { plans, planById, planFor, previewDays } from "./plans.js";
+import { plans, termDays } from "./plans.js";
 
 const derive = promisify(scrypt);
 const hash = value => createHash("sha256").update(value).digest("hex");
@@ -11,9 +11,17 @@ const guest = { user: null, history: [], later: [] };
 const usernamePattern = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
 const videoPattern = /^(?:yt:[\w-]{11}|original-[a-z]{2,30})$/;
 const maxCoverBody = 1250000;
-const member = (value, plan, includeChannel = true) => ({
+// Preserve previously issued free library allowances only through their original end date.
+function libraryLimits(value, time) {
+  const offer = value.preview;
+  if (Number.isSafeInteger(offer?.endsAt) && offer.endsAt > time) {
+    if (offer.id === "plus") return { later:250, liked:250, playlists:40 };
+    if (offer.id === "pro") return { later:500, liked:500, playlists:80 };
+  }
+  return plans[0];
+}
+const member = (value, includeChannel = true) => ({
   user: { username: value.username, ...(includeChannel && value.channel ? { channel: value.channel } : {}) },
-  ...(plan.amount && { preview: { id: plan.id, endsAt: value.preview.endsAt } }),
   history: value.history, later: value.later,
   ...(value.liked && { liked: value.liked }), ...(value.subscriptions && { subscriptions: value.subscriptions }),
   ...(value.playlists && { playlists: value.playlists }),
@@ -65,7 +73,7 @@ export function libraryHandler(store, origin, now = Date.now) {
           (headers["sec-fetch-site"] && headers["sec-fetch-site"] !== "same-origin")) {
         return send(403, "Use the StreamSphere website.");
       }
-      if (catalog) return send(200, { plans, previewDays, currency: "INR" });
+      if (catalog) return send(200, { plans, termDays, checkoutEnabled: false, currency: "INR" });
       const client = headers["x-vercel-forwarded-for"] || req.socket?.remoteAddress || "unknown";
       if (channelQuery) {
         if (limited("public:" + client, 60)) return send(429, "Please wait a minute.");
@@ -129,7 +137,7 @@ export function libraryHandler(store, origin, now = Date.now) {
           ...value.sessions.filter(item => item.expires > now())].slice(0, 5);
         if (!await store.write(key, value, version)) return send(409, "Please retry login.");
         res.setHeader("Set-Cookie", sessionCookie(account + "." + token));
-        return send(200, member(value, planFor(value, now())));
+        return send(200, member(value));
       }
       const raw = headers.cookie?.split(/;\s*/).find(item => item.startsWith(cookieName + "="));
       if (!raw) return req.method === "GET" ? send(200, guest) : send(401, "Please log in.");
@@ -142,19 +150,12 @@ export function libraryHandler(store, origin, now = Date.now) {
         const entry = await store.read(key);
         const value = entry?.value;
         if (!value?.sessions.some(item => item.digest === digest && item.expires > now())) return expired();
-        const currentPlan = planFor(value, now());
-        const profile = () => member(value, planFor(value, now()), !action || action === "channel");
+        const currentPlan = libraryLimits(value, now());
+        const profile = () => member(value, !action || action === "channel");
         if (!action) return send(200, profile());
         if (data.account !== value.username) return send(409, "Your account changed. Reload this page.");
-        if (action === "preview-plan") {
-          const selected = planById(id);
-          if (!selected) return send(400, "Unknown membership plan.");
-          if (selected === currentPlan) return send(200, profile());
-          if (selected.amount) {
-            // Switching tiers keeps the same expiry. No billing or automatic renewal.
-            value.preview = { id, endsAt: currentPlan.amount ? value.preview.endsAt : now() + previewDays * 86400000 };
-          } else delete value.preview;
-        } else if (action === "channel") {
+        if (action === "preview-plan") return send(403, "Viewer checkout is unavailable.");
+        if (action === "channel") {
           if (value.channelBlocked) return send(403, "Channel editing is unavailable.");
           if ((data.version ?? null) !== (value.channel?.version ?? null)) {
             return send(409, "Channel changed on another device. Reload before editing.");

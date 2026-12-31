@@ -1,3 +1,4 @@
+import CreatorExport from "../components/CreatorExport";
 import ProfilePicture from "../components/ProfilePicture";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -41,6 +42,7 @@ export function Studio() {
       <div className="row"><Link className="btn secondary" to="/videos">Manage videos</Link>
         <Link className="btn" to="/upload">Upload video</Link></div>
     </div>
+    <CreatorExport />
     <ProfilePicture name="avatar" label="Avatar" endpoint="update-avatar" />
     <ProfilePicture name="coverImage" label="Cover image" endpoint="update-cover-image" banner />
     <Feedback resource={feed} />

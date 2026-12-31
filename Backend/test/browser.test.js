@@ -1,3 +1,4 @@
+import { createHmac, randomUUID } from "node:crypto";
 import { User } from "../src/models/user.model.js";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
@@ -435,6 +436,56 @@ test("production React app, cookie sessions and Express in Chrome", { timeout: 2
   assert.equal(await page.getByAltText("New name channel cover").getAttribute("src"), replacement);
   await page.setViewportSize({width:1280,height:850});
   console.log("Dashboard cover add, discard, replace, reload and channel verified");
+  await go("/plans");
+  await page.locator(".tier-free").getByText("Current plan").first().waitFor();
+  assert.equal(await page.locator(".plan-card button:disabled").count(),3);
+  const tester = await User.findOne({username:"tester"});
+  const secret = randomUUID();
+  Object.assign(process.env, { APP_ENV:"test", RAZORPAY_TEST_ENABLED:"true", RAZORPAY_KEY_ID:"rzp_test_browser",
+    RAZORPAY_KEY_SECRET:secret, RAZORPAY_WEBHOOK_SECRET:randomUUID(), RAZORPAY_TEST_AMOUNT_PAISE:"3900",
+    RAZORPAY_TEST_USERS:String(tester._id) });
+  const originalFetch = globalThis.fetch;
+  let orderCount = 0;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (!String(url).startsWith("https://api.razorpay.com/")) return originalFetch(url, options);
+    if (String(url).endsWith("/orders")) {
+      orderCount++;
+      return Response.json({...JSON.parse(options.body), id:"order_browser"});
+    }
+    if (String(url).endsWith("/payments")) return Response.json({items:[]});
+    return Response.json({order_id:"order_browser",id:"pay_browser",status:"captured",amount:3900,
+      currency:"INR",captured:true,created_at:Math.floor(Date.now()/1000)});
+  });
+  const signature = createHmac("sha256", secret).update("order_browser|pay_browser").digest("hex");
+  await page.route("https://checkout.razorpay.com/v1/checkout.js", route => route.fulfill({
+    contentType:"text/javascript", body:`window.Razorpay = class {
+      constructor(options) { this.options = options; }
+      on() {}
+      open() {
+        const o = this.options;
+        if (o.amount !== 3900 || o.order_id !== "order_browser" || o.currency !== "INR") throw Error("Wrong checkout");
+        if (!window.dismissed) { window.dismissed = true; o.modal.ondismiss(); return; }
+        o.handler({razorpay_order_id:o.order_id,razorpay_payment_id:"pay_browser",razorpay_signature:"${signature}"});
+      }
+    }`,
+  }));
+  await page.setViewportSize({width:360,height:800});
+  await page.reload();
+  await button("Upgrade to Plus").click();
+  await page.getByText(/Test order · cancelled\. Access/).waitFor();
+  await button("Resume Plus").click();
+  await page.getByText(/Plus active until/).waitFor();
+  assert.equal(orderCount,1);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+  await go("/dashboard");
+  await button("Export top 25 views (CSV)").waitFor();
+  await go("/channel");
+  await page.locator("main").getByRole("link",{name:"Plus plan"}).waitFor();
+  await go("/settings");
+  await page.getByText("Plus plan · Compare plans").waitFor();
+  process.env.RAZORPAY_TEST_ENABLED="false";
+  await page.setViewportSize({width:1280,height:850});
+  console.log("Free, direct checkout, dismissal, resume, capture and creator access verified with simulator");
   await go("/admin/reports");
   await page.getByText("Administrator access required.").waitFor();
   await go("/not-a-page");

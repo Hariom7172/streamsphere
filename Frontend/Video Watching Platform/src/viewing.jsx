@@ -17,7 +17,7 @@ import "./index.css";
 
 const info = {
   about: ["About StreamSphere", "Browse public YouTube videos selected for India and explore Motion Lab, our collection of twelve silent visual lessons on motion, sound and geometry."],
-  privacy: ["Privacy", "StreamSphere uses YouTube API Services. Typing filters the current collection locally. When you submit a search, the title appears in the page URL and is sent through our server to YouTube. Video links may also request details from YouTube by ID. We save no guest watch history. Viewer accounts use a username, a salted password hash, session records and private lists in Vercel storage. Watch Later holds up to 100, 250 or 500 video IDs depending on your plan. History holds up to 100 recent IDs. If you preview a plan we store its name and expiry with your account. The sign-in cookie lasts up to seven days. Clear your history or remove saved videos from your library. Contact us for account deletion. Vercel processes requests including IP address, category and video links. Loading thumbnails and the embedded player sends connection and device information to Google. YouTube may use cookies or device storage and process playback activity under its own privacy policy."],
+  privacy: ["Privacy", "StreamSphere uses YouTube API Services. Typing filters the current collection locally. When you submit a search, the title appears in the page URL and is sent through our server to YouTube. Video links may also request details from YouTube by ID. We save no guest watch history. Viewer accounts use a username, a salted password hash, session records and private lists in Vercel storage. Watch Later and History each hold up to 100 video IDs on Free. Earlier free previews retain their library limits until their saved expiry date. We keep saved items above the limit. The sign-in cookie lasts up to seven days. Clear your history or remove saved videos from your library. Contact us for account deletion. Vercel processes requests including IP address, category and video links. Loading thumbnails and the embedded player sends connection and device information to Google. YouTube may use cookies or device storage and process playback activity under its own privacy policy."],
   terms: ["Terms of use", "You can watch for free and share links. YouTube videos belong to their respective owners. By using the YouTube features you agree to be bound by the YouTube Terms of Service. Contact the operator for permission to republish a Motion Lab video."],
   copyright: ["Copyright reporting", "To report a copyright concern, email the link to the lesson, identify the work involved and explain your connection to it. Include a reply address so the operator can follow up."],
   contact: ["Contact", "For support, feedback, accessibility, grievances or business inquiries, email the operator. Include the lesson title for playback issues. Please leave out passwords and other private information."],
@@ -234,7 +234,7 @@ function Library({ saved }) {
 export default function Viewer() {
   const { pathname, state } = useLocation();
   const authFrom = ["/login","/register"].includes(pathname) ? state?.from : pathname;
-  const { user, loading, preview } = useAuth();
+  const { user, loading } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const [compact, setCompact] = useState(false);
   const close = useCallback(() => setDrawer(false), []);
@@ -268,7 +268,7 @@ export default function Viewer() {
         <Link className="btn" to="/register" state={{ from: authFrom }}>Register</Link>
       </div>}
     </header>
-    <Sidebar isOpen={drawer} onClose={close} sections={sections} preview={preview} />
+    <Sidebar isOpen={drawer} onClose={close} sections={sections} planName={user && "Free"} />
 
     <main id="main-content" tabIndex={-1}>
       {pathname !== "/" && <Link to="/" className="link inline-flex gap-2 items-center mb-5"><ArrowLeft size={16} />All videos</Link>}

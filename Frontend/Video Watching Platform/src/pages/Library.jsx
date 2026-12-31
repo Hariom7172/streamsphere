@@ -1,3 +1,4 @@
+import MembershipLink from "../components/MembershipLink";
 import Avatar from "../components/Avatar";
 import ChannelCover from "../components/ChannelCover";
 import { ReportButton } from "./Moderation";
@@ -112,6 +113,7 @@ export function Channel({ manage = false }) {
       {owner._id === user?._id && <Link className="btn" to={manage ? "/upload" : "/videos"}>{manage ? "Upload video" : "Manage videos"}</Link>}
     </div>
     <ChannelCover owner={owner} />
+    {owner._id === user?._id && <MembershipLink />}
     {owner._id === user?._id && <Link className="link inline-block" to="/studio">
       {owner.coverImage ? "Change cover image" : "Add cover image"} in Creator Studio
     </Link>}

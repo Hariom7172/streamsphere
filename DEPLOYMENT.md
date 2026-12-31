@@ -2,7 +2,11 @@
 
 ## Public viewing site · 31 December 2026
 
-The viewer's `/plans` route offers no-charge previews. Keep `Backend/viewer/plans.js` in the Render backend and the isolated viewer package. Confirm the public catalog, login gate, expiry and downgrade. Checkout remains confined to the existing allowlisted staging sandbox. No live payments or automatic charges.
+The public viewer serves a read-only comparison at /plans. Verify checkoutEnabled is false and the viewer bundle excludes the payment SDK. Preserve the existing public viewer storage and keep creator payments isolated on Render. Keep Backend/viewer/plans.js in both releases.
+
+The protected creator /plans route uses the existing Razorpay test gate. Require an approved test account ID in RAZORPAY_TEST_USERS, APP_ENV=staging, RAZORPAY_TEST_ENABLED=true, a valid legacy RAZORPAY_TEST_AMOUNT_PAISE, test-only RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and an independent RAZORPAY_WEBHOOK_SECRET. Supply them only through the backend secret manager. No production payment code path is enabled.
+
+Before any billing launch, verify real Test Mode checkout and raw signed events at /api/v1/payments/webhook. Check callback loss, repeat delivery, refund, owner-only exports, cancellation and expiry. An unresolved creation requires manual receipt reconciliation. Never clear the unique order reservation just to retry. Disable the test gate to stop checkout and exports without deleting orders. Revert to a verified secure build if needed. Do not re-enable the old viewer preview mutation.
 
 [StreamSphere](https://streamsphere-watch.vercel.app) runs in the separate Vercel Hobby project `streamsphere-watch`. Use the dedicated YouTube Data API v3 key in the sensitive production variable `YOUTUBE_API_KEY`. Connect the private `streamsphere-watch-library` Blob store only to production. Keep its generated storage credentials server-side. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET as sensitive production variables on the viewer. Viewer images use authenticated delivery under streamsphere-watch/profiles. Never expose credentials in a client bundle. On an ambiguous write or cleanup warning, reconcile only the named asset IDs with the current private record before manual cleanup. Existing embedded covers remain readable. Monitor free Cloudinary and private storage usage. Keep the Render keys, preview credentials and full-app configuration separate. Do not remove the production deny rule on the original `streamsphere` project.
 

@@ -1,6 +1,7 @@
+import { Video } from "../models/video.model.js";
 import { createHash } from "node:crypto";
 import { Payment, PaymentEvent } from "../models/payment.model.js";
-import { planById, plans } from "../../viewer/plans.js";
+import { planById, plans, termDays } from "../../viewer/plans.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { pagination } from "../utils/validation.js";
@@ -20,8 +21,13 @@ const owned = async req => {
   if (!order) throw new ApiError(404, "Order unavailable");
   return order;
 };
+const catalog = { plans, currency: "INR", termDays };
+function membership(order) {
+  const plan = entitled(order) && planById(order.planId);
+  return plan || plans[0];
+}
 function summary(order) {
-  return { orderId: order.orderId, planId: order.planId, amount: order.amount, currency: order.currency, state: order.state,
+  return { orderId: order.orderId, planId: order.planId, amount: order.amount, currency: order.currency, state: order.state === "captured" && !entitled(order) ? "expired" : order.state,
     expiresAt: order.expiresAt, entitled: entitled(order), createdAt: order.createdAt };
 }
 
@@ -29,14 +35,25 @@ export function paymentHandlers(call = gateway) {
   return {
     status: async (req,res) => {
       const config = settings();
-      if (!config?.users.includes(String(req.user._id))) return send(res, { enabled: false });
+      if (!config?.users.includes(String(req.user._id))) return send(res, { ...catalog, enabled: false, activePlan: "free" });
       const { page, limit, skip } = pagination(req.query);
       const user = req.user._id;
       const rows = await Payment.find({ user }).sort({ createdAt: -1 }).skip(skip).limit(limit+1);
       const active = await Payment.findOne({ user, open: true });
-      send(res, { enabled:true, amount:config.amount, entitled:entitled(active), page, hasNextPage:rows.length>limit,
-        plans: plans.filter(p => p.amount).map(({id,name,amount}) => ({id,name,amount})),
-        openOrder: active ? summary(active) : null, items:rows.slice(0,limit).map(summary) });
+      send(res, { ...catalog, activePlan: membership(active).id, enabled:true, amount:config.amount, entitled:entitled(active), page, hasNextPage:rows.length>limit,
+        openOrder: active && (active.state !== "captured" || entitled(active)) ? summary(active) : null, items:rows.slice(0,limit).map(summary) });
+    },
+    exportStats: async (req, res) => {
+      tester(req);
+      const user = req.user._id;
+      const { exportLimit } = membership(await Payment.findOne({ user, open:true }).lean());
+      if (!exportLimit) throw new ApiError(403, "An active creator plan is required");
+      const rows = await Video.find({ owner:user, isPublished:true }).sort({ views:-1, _id:-1 })
+        .limit(exportLimit).select("_id views createdAt").lean();
+      // No user-supplied spreadsheet cells.
+      const csv = ["video_id,uploaded_utc,views",
+        ...rows.map(row => [row._id, row.createdAt?.toISOString() || "", row.views || 0].join(","))];
+      res.attachment("streamsphere-views.csv").type("text/csv").send(csv.join("\r\n") + "\r\n");
     },
     checkout: async (req,res) => {
       const config = tester(req);
@@ -56,7 +73,8 @@ export function paymentHandlers(call = gateway) {
         // Reserve a unique slot before I/O. An ambiguous provider timeout must not create a second order.
         order = await Payment.create({ user, planId, amount:plan?.amount ?? config.amount });
         const result = await call("orders",{ currency:"INR", amount:order.amount, receipt:String(order._id) });
-        if (!orderPattern.test(result.id) || result.currency !== "INR" || result.amount !== order.amount) {
+        if (typeof result.id !== "string" || (result.receipt != null && result.receipt !== String(order._id)) ||
+            !orderPattern.test(result.id) || result.currency !== "INR" || result.amount !== order.amount) {
           throw new ApiError(503, "Order verification failed");
         }
         order.orderId = result.id;
@@ -89,6 +107,9 @@ export function paymentHandlers(call = gateway) {
       if (!/^[A-Za-z0-9_-]{1,150}$/.test(externalId || "")) throw new ApiError(400,"Invalid event ID");
       let event;
       try { event=JSON.parse(req.body.toString("utf8")); } catch { throw new ApiError(400,"Invalid notification"); }
+      if (!event || typeof event.event !== "string" || !event.event || event.event.length > 100) {
+        throw new ApiError(400, "Invalid notification");
+      }
       const digest=createHash("sha256").update(req.body).digest("hex");
       const row=await PaymentEvent.findOneAndUpdate({externalId},
         { $setOnInsert:{ digest, kind:event.event, done:false } },{upsert:true, returnDocument:"after"});

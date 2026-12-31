@@ -13,7 +13,7 @@ const links = [
   ["Account", ["/settings", Settings, "Settings"], ["/notifications", Bell, "Notifications"], ["/reports", Flag, "My reports"], ["/about", Info, "About Us"], ["/contact", Info, "Contact Us"]],
 ];
 
-export default function Sidebar({ isOpen, onClose, admin, sections = links, preview }) {
+export default function Sidebar({ isOpen, onClose, admin, sections = links, planName }) {
   const dialog = useRef(null);
   useEffect(() => {
     if (isOpen) dialog.current.showModal();
@@ -22,7 +22,7 @@ export default function Sidebar({ isOpen, onClose, admin, sections = links, prev
     wide.addEventListener("change", onClose);
     return () => wide.removeEventListener("change", onClose);
   }, [isOpen, onClose]);
-  const subtitle = preview ? (preview.id === "plus" ? "Plus" : "Pro") + " preview" : "Compare plans";
+  const subtitle = planName ? planName + " plan" : "Compare plans";
   const membership = <>
     <Crown size={20} />
     <span><strong>Membership</strong>{" "}<small>{subtitle}</small></span>
@@ -38,10 +38,7 @@ export default function Sidebar({ isOpen, onClose, admin, sections = links, prev
     </section>)}
     {admin && <NavLink to="/admin/reports" title="Review queue" aria-label="Review queue" onClick={onClose}>
       <Shield size={19} /><span>Review queue</span></NavLink>}
-    {sections === links ?
-      <a className="plan-shortcut" title="Public viewer plans"
-        href="https://streamsphere-watch.vercel.app/plans" rel="noreferrer" target="_blank" onClick={onClose}>{membership}</a> :
-      <NavLink className="plan-shortcut" to="/plans" title="Membership plans" onClick={onClose}>{membership}</NavLink>}
+    <NavLink className="plan-shortcut" to="/plans" title="Membership plans" onClick={onClose}>{membership}</NavLink>
   </nav>;
   return <>
     <aside className="rail">{menu}</aside>

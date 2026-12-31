@@ -1,5 +1,11 @@
 # StreamSphere deployment checkpoint
 
+## Creator test passes · 31 December 2026
+
+- Public viewer candidate `https://streamsphere-watch-qoepw0gpt-hariom-0a53.vercel.app` keeps checkout closed. New accounts are Free. Historical library allowances expire on their original dates. No changes to viewer or creator records are required.
+- Local verification passed 53 backend tests, 8 frontend tests, lint, both builds, bundle checks, guest and signed-in viewer journeys and the creator Chrome suite. The isolated gateway covered dismissal, retry, verified capture, duplicate notifications, refunds, expiry and export access. Redundant billing reads caused a 429 during browser QA. Loading status on demand resolved it with the rate limits unchanged.
+- No provider credentials were available for a Razorpay Test Mode transaction or hosted signed delivery. Keep billing disabled. The full app stays protected. See the [runbook](DEPLOYMENT.md) for launch gates.
+
 ## Title search · 31 December 2026
 
 - Live Chrome verification returned 18 results each for desktop Enter and the mobile-width submit button. A result outside the feed opened and reloaded. Back restored the query and Clear restored browsing. The first player probe did not find the button. The official player subsequently advanced beyond seven seconds for both the trailer and Chandrayaan 3 landing. A separate guest regression timed out on a homepage reload once and passed on rerun with resource diagnostics and a longer hosted timeout.

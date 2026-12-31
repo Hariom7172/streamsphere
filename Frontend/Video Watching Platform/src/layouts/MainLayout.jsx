@@ -1,3 +1,5 @@
+import MembershipProvider from "../context/MembershipProvider";
+import { useMembership } from "../context/useMembership";
 import { pages } from "../services/pages";
 import { Suspense, useState } from "react";
 import { useAuth } from "../context/useAuth";
@@ -7,7 +9,13 @@ import Sidebar from "../components/common/Sidebar";
 import { Skeleton } from "../components/common/Feedback";
 
 export default function MainLayout() {
+  const { user } = useAuth();
+  return <MembershipProvider key={user?._id || "guest"}><Shell /></MembershipProvider>;
+}
+
+function Shell() {
   const { loading, user } = useAuth();
+  const { label } = useMembership();
   const [collapsed, collapse] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const { pathname } = useLocation();
@@ -19,7 +27,7 @@ export default function MainLayout() {
   return <div className={collapsed ? "shell compact" : "shell"}>
     <a href="#main-content" className="skip">Skip to content</a>
     <Navbar key={pathname} onMenuClick={toggle} menuOpen={drawer} collapsed={collapsed} />
-    <Sidebar isOpen={drawer} onClose={close} admin={user?.role === "admin"} />
+    <Sidebar planName={label} isOpen={drawer} onClose={close} admin={user?.role === "admin"} />
     <main id="main-content" tabIndex={-1}>
       <Suspense fallback={<Skeleton />}>
         {loading ? <Skeleton /> : <Outlet key={user?._id || "guest"} />}

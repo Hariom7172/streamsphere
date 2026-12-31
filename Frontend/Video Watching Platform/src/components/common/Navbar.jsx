@@ -1,3 +1,5 @@
+import { useMembership } from "../../context/useMembership";
+import MembershipLink from "../MembershipLink";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, Moon, Sun, Menu, Bell, Plus, LogOut } from "lucide-react";
@@ -36,6 +38,7 @@ function SearchBox({ initial }) {
 export default function Navbar({ onMenuClick, menuOpen, collapsed }) {
   const { user, loading, logout } = useAuth();
   const [params] = useSearchParams();
+  const membership = useMembership();
   const [open, setOpen] = useState(false);
   const [light, setLight] = useState(document.documentElement.dataset.theme === "light");
   const ref = useRef(null);
@@ -62,11 +65,11 @@ export default function Navbar({ onMenuClick, menuOpen, collapsed }) {
       if (e.key === "Escape") { setOpen(false); ref.current.focus(); }
     }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <button className="icon" ref={ref} aria-expanded={open} aria-label={"Account for " + user.username}
-        onClick={() => setOpen(!open)}><Avatar src={user.avatar} /></button>
+        onClick={() => { if (!open && !membership.data) membership.refresh(); setOpen(!open); }}><Avatar src={user.avatar} /></button>
       {open && <div className="popover account" onClick={e => { if (e.target.closest("a")) setOpen(false); }}>
         <p className="muted p-3">@{user.username}</p>
         <Link to="/channel">My channel</Link><Link to="/settings">Account settings</Link>
-        <Link to="/studio">Creator Studio</Link><Link to="/notifications">Notifications</Link>
+        <MembershipLink /><Link to="/studio">Creator Studio</Link><Link to="/notifications">Notifications</Link>
         <Link to="/login">Switch account</Link>
         <button disabled={action.pending} onClick={() => action.run(async () => {
           await logout(); navigate("/login", { replace: true });

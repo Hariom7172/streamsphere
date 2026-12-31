@@ -1,3 +1,5 @@
+import { Video } from "../src/models/video.model.js";
+import { Types } from "mongoose";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHmac } from "node:crypto";
@@ -215,7 +217,7 @@ test("live discovery returns only active, embeddable streams even when search fi
 });
 
 test("Razorpay test mode with loopback API and provider simulator",async t=>{
-  const {request} = await fixture(t);
+  const {request, origin} = await fixture(t);
   const form = new FormData();
   const password = randomUUID();
   for(const [field,value] of Object.entries({username:"sandbox",fullname:"QA",email:"sandbox@example.test",password})) form.set(field,value);
@@ -303,16 +305,55 @@ test("Razorpay test mode with loopback API and provider simulator",async t=>{
   });
   await t.test("plan amounts come from the server and an open order cannot change tiers",async()=>{
     payment=null;
+    // Start the second purchase journey in the next rate-limit window.
+    const now = Date.now;
+    t.mock.method(Date, "now", () => now() + 61000);
     await post("checkout",{planId:"free"},400);
     await post("checkout",{planId:"unknown"},400);
     const plus=(await post("checkout",{planId:"plus",amount:1})).data;
     assert.equal(plus.amount,3900);
     assert.equal((await status()).openOrder.planId,"plus");
+    assert.equal((await status()).activePlan,"free");
+    await request("GET","payments/export",403,null,cookie);
     assert.equal((await post("checkout",{planId:"plus"})).data.orderId,plus.orderId);
     await post("checkout",{planId:"pro"},409);
-    payment={id:"pay_fixture3",order_id:plus.orderId,currency:"INR",amount:3900,status:"refunded"};
+    payment={id:"pay_fixture3",order_id:plus.orderId,currency:"INR",amount:3900,status:"authorized",
+      created_at:Math.floor(Date.now()/1000)};
+    const proof = { orderId:plus.orderId,paymentId:payment.id,signature:hmac(plus.orderId+"|"+payment.id,secret) };
+    assert.equal((await post("verify",proof)).data.entitled,false);
+    payment.status="captured"; payment.captured=true;
+    const expiry=(await post("verify",proof)).data.expiresAt;
+    payment.created_at++;
+    assert.equal((await post("verify",proof)).data.expiresAt,expiry);
+    assert.equal((await status()).activePlan,"plus");
+    assert.equal((await post("cancel",{orderId:plus.orderId})).data.entitled,true);
+    await post("checkout",{planId:"pro"},409);
+    await Video.collection.insertMany(Array.from({length:29},(_,i)=>({
+      owner:i===28 ? null : new Types.ObjectId(user._id),isPublished:i!==27, views:i,
+      title:"=unsafe",createdAt:new Date()
+    })));
+    const csv = async () => {
+      const result = await local(origin+"/api/v1/payments/export",{headers:{cookie}});
+      assert.equal(result.status,200);
+      const lines=(await result.text()).trim().split("\r\n");
+      assert.equal(lines.shift(),"video_id,uploaded_utc,views");
+      return lines.map(line=>Number(line.split(",")[2]));
+    };
+    assert.deepEqual(await csv(),Array.from({length:25},(_,i)=>26-i));
+    payment.status="refunded";
     await post("reconcile",{orderId:plus.orderId});
     payment=null;
-    assert.equal((await post("checkout",{planId:"pro",amount:0})).data.amount,7900);
+    assert.equal((await status()).activePlan,"free");
+    await request("GET","payments/export",403,null,cookie);
+    const pro = (await post("checkout",{planId:"pro",amount:0})).data;
+    assert.equal(pro.amount,7900);
+    payment={id:"pay_fixture4",order_id:pro.orderId,currency:"INR",amount:7900,status:"captured",
+      captured:true,created_at:Math.floor(Date.now()/1000)};
+    await post("reconcile",{orderId:pro.orderId});
+    assert.equal((await status()).activePlan,"pro");
+    assert.equal((await csv()).length,27);
+    await Payment.updateOne({orderId:pro.orderId},{$set:{expiresAt:new Date(0)}});
+    assert.equal((await status()).activePlan,"free");
+    await request("GET","payments/export",403,null,cookie);
   });
 });

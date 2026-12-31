@@ -30,7 +30,7 @@ export function ProfileMenu() {
       <Link to="/channel"><UserRound size={18} />My Channel</Link>
       <Link to="/studio"><Clapperboard size={18} />Creator Studio</Link>
       <Link to="/playlists"><Library size={18} />Playlists</Link>
-      <Link to="/plans"><Crown size={18} />Membership plans</Link>
+      <Link to="/plans"><Crown size={18} />Membership plans · Free</Link>
       <button onClick={async () => { if (await update("logout")) navigate("/",{replace:true}); }}><LogOut size={18} />Logout</button>
     </nav>}
   </div>;

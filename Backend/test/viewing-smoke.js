@@ -101,7 +101,8 @@ try {
   await capture("drawer");
   await tab.getByRole("dialog").getByRole("link",{name:"Membership Compare plans"}).click();
   await tab.waitForURL(origin+"/plans");
-  await tab.getByRole("link",{name:"Log in to try Plus"}).waitFor();
+  await tab.getByText("Creator access").waitFor();
+  assert.equal(await tab.locator(".plan-card button:disabled").count(),2);
   assert.deepEqual(await tab.locator(".plan-price strong").allTextContents(),["₹0","₹39","₹79"]);
   for (const width of [320,768,1024,1440]) {
     await tab.setViewportSize({width,height:900});
@@ -115,7 +116,7 @@ try {
   await tab.getByRole("button",{name:"Toggle navigation"}).click();
   await tab.getByRole("button",{name:"Light theme"}).click();
   await capture("light");
-  await tab.getByRole("link",{name:"Log in to try Pro"}).click();
+  await tab.getByRole("link",{name:"Log in for Free"}).click();
   await tab.waitForURL(origin+"/login");
   await tab.setViewportSize({width:360,height:800});
   await visit("/");

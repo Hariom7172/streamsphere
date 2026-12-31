@@ -1,5 +1,7 @@
 # StreamSphere · 31 December 2026
 
+The pricing page now separates the Free viewer from protected creator test passes. Profile, settings, Studio and dashboard use the current server entitlement. Checkout dismissal keeps the existing order available for reconciliation. A new pass requires a new verified capture after expiry. Public billing remains off.
+
 Video search now supports Enter and the submit button. Typing still filters the loaded collection. Submitted titles use the server's YouTube search, including eligible results outside the home feed. Direct watch links can fetch metadata by video ID.
 
 Membership adds Free, Plus and Pro. The viewer offers a no-charge 30-day preview with plan-specific library limits. The sidebar separates channel follows from membership. The protected sandbox uses server-selected prices and keeps pending order amounts intact.

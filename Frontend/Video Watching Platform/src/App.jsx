@@ -16,6 +16,7 @@ const Register = lazy(() => import("./pages/auth/Register"));
 const Watch = lazy(() => import("./pages/Watch"));
 const Messages = lazy(() => import("./pages/Messages"));
 const VideoEditor = lazy(() => import("./pages/VideoEditor"));
+const Plans = lazy(() => import("./components/PaymentSandbox"));
 const Settings = lazy(() => import("./pages/Settings"));
 const studio = () => import("./pages/Studio");
 const Studio = named(studio, "Studio");
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="/channel/:username" element={<Channel />} />
         <Route path="/tweets" element={<Messages />} />
         <Route element={<ProtectedRoute />}>
+          <Route path="/plans" element={<Plans pricing />} />
           <Route path="/videos" element={<Channel manage />} />
           <Route path="/upload" element={<VideoEditor />} />
           <Route path="/videos/:id/edit" element={<VideoEditor />} />
